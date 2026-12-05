@@ -5,6 +5,7 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 const ROOT_DIR = import.meta.dirname;
+const PRODUCTION_ORIGIN = 'https://nexorarush.com';
 
 function resolveConfiguredAppOrigin(): string {
   const raw = process.env.APP_URL?.trim();
@@ -22,22 +23,20 @@ function seoMetaPlugin() {
   return {
     name: 'nexora-seo-meta',
     transformIndexHtml(html: string) {
-      if (!configuredOrigin) {
-        return html.replace('<!-- canonical-url-placeholder -->', '');
-      }
+      const origin = configuredOrigin || PRODUCTION_ORIGIN;
       return html
         .replace(
           '<!-- canonical-url-placeholder -->',
-          `<link rel="canonical" href="${configuredOrigin}/" />`,
+          `<link rel="canonical" href="${origin}/" />`,
         )
-        .replace('<meta property="og:url" content="/" />', `<meta property="og:url" content="${configuredOrigin}/" />`)
+        .replace('<meta property="og:url" content="/" />', `<meta property="og:url" content="${origin}/" />`)
         .replace(
           '<meta property="og:image" content="/og-cover.jpg" />',
-          `<meta property="og:image" content="${configuredOrigin}/og-cover.jpg" />`,
+          `<meta property="og:image" content="${origin}/og-cover.jpg" />`,
         )
         .replace(
           '<meta name="twitter:image" content="/og-cover.jpg" />',
-          `<meta name="twitter:image" content="${configuredOrigin}/og-cover.jpg" />`,
+          `<meta name="twitter:image" content="${origin}/og-cover.jpg" />`,
         );
     },
     configureServer(server: {
@@ -69,14 +68,14 @@ function seoMetaPlugin() {
       });
     },
     writeBundle() {
-      const origin = configuredOrigin;
+      const origin = configuredOrigin || PRODUCTION_ORIGIN;
       const distSitemap = path.resolve(ROOT_DIR, 'dist/sitemap.xml');
       const distRobots = path.resolve(ROOT_DIR, 'dist/robots.txt');
       if (fs.existsSync(distSitemap)) {
         const raw = fs.readFileSync(distSitemap, 'utf8');
         fs.writeFileSync(distSitemap, raw.replaceAll('__APP_ORIGIN__', origin));
       }
-      if (origin && fs.existsSync(distRobots)) {
+      if (fs.existsSync(distRobots)) {
         fs.writeFileSync(
           distRobots,
           `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`,

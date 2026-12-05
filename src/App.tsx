@@ -72,6 +72,18 @@ const SEO_BY_GAME: Record<GameTitle, { title: string; description: string }> = {
   },
 };
 
+declare global {
+  interface Window {
+    gtag?: (...args: unknown[]) => void;
+  }
+}
+
+function trackAnalyticsEvent(eventName: string, params: Record<string, string>) {
+  if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+    window.gtag('event', eventName, params);
+  }
+}
+
 function getInitialGameFromUrl(): GameTitle {
   if (typeof window === 'undefined') return 'street-racer';
   const param = new URLSearchParams(window.location.search).get('game');
@@ -229,6 +241,12 @@ export default function App() {
     setMeta('name', 'twitter:title', seo.title);
     setMeta('name', 'twitter:description', seo.description);
     setMeta('name', 'twitter:image', coverUrl);
+
+    trackAnalyticsEvent('page_view', {
+      page_title: seo.title,
+      page_location: canonicalUrl,
+      game_title: selectedGame,
+    });
   }, [selectedGame]);
 
   // Refresh Daily Challenge automatically across local midnight while on menu
@@ -264,6 +282,11 @@ export default function App() {
           ? latestDaily.layoutId
           : 'metro-loop';
     engineRef.current?.startRace(selectedMode, settings.difficulty, targetLayout, selectedGame);
+    trackAnalyticsEvent('race_start', {
+      game_title: selectedGame,
+      game_mode: selectedMode,
+      track_layout: targetLayout,
+    });
     if (engineRef.current) {
       setMinimapPath(engineRef.current.getMinimapInfo());
     }
