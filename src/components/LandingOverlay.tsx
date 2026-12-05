@@ -54,6 +54,7 @@ interface LandingOverlayProps {
   onSelectDifficulty: (difficulty: Difficulty) => void;
   onSelectLivery: (liveryId: string) => void;
   onStartRace: () => void;
+  onOpenCircuits: () => void;
   onOpenGarage: () => void;
   onOpenHowToPlay: () => void;
   onOpenSettings: () => void;
@@ -149,6 +150,7 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
   onSelectDifficulty,
   onSelectLivery,
   onStartRace,
+  onOpenCircuits,
   onOpenGarage,
   onOpenHowToPlay,
   onOpenSettings,
@@ -238,29 +240,35 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
 
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
           <a
-            href="#game-select"
+            href="/circuits/"
             onClick={(e) => {
               e.preventDefault();
-              document.getElementById('game-select')?.scrollIntoView({ behavior: 'smooth' });
+              onOpenCircuits();
             }}
             className="hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
-            Arcade Games
+            Circuits
           </a>
-          <button
-            type="button"
-            onClick={onOpenGarage}
-            className="hover:text-amber-300 text-amber-400 font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          <a
+            href="/garage/"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenGarage();
+            }}
+            className="hover:text-amber-300 text-amber-400 font-semibold transition-colors whitespace-nowrap shrink-0"
           >
             Garage
-          </button>
-          <button
-            type="button"
-            onClick={onOpenHowToPlay}
-            className="hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          </a>
+          <a
+            href="/how-to-play/"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenHowToPlay();
+            }}
+            className="hover:text-white transition-colors whitespace-nowrap shrink-0"
           >
             How to Play
-          </button>
+          </a>
           <button
             type="button"
             onClick={onOpenSettings}
@@ -980,16 +988,17 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
                   city underpasses in 3-lap Circuit Races, chase your live Hologram Ghost in Time
                   Trial, or clear rotating Daily Challenge circuits to build your streak.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
+                <a
+                  href="/street-racer/"
+                  onClick={(e) => {
+                    e.preventDefault();
                     onSelectGame('street-racer');
                     document.getElementById('game-select')?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="text-xs font-semibold text-orange-400 hover:text-orange-300 cursor-pointer"
+                  className="inline-block text-xs font-semibold text-orange-400 hover:text-orange-300"
                 >
                   Launch Street Racer →
-                </button>
+                </a>
               </article>
 
               <article className="bg-[#11151E]/90 border border-white/10 rounded-2xl p-5 space-y-2.5">
@@ -1001,16 +1010,17 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
                   and heavy box trucks. Thread razor-thin near misses up to a 10x multiplier, or
                   cross into oncoming lanes for double points and rapid Nitrous recharge.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
+                <a
+                  href="/highway-rush/"
+                  onClick={(e) => {
+                    e.preventDefault();
                     onSelectGame('highway-rush');
                     document.getElementById('game-select')?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="text-xs font-semibold text-orange-400 hover:text-orange-300 cursor-pointer"
+                  className="inline-block text-xs font-semibold text-orange-400 hover:text-orange-300"
                 >
                   Launch Highway Rush →
-                </button>
+                </a>
               </article>
 
               <article className="bg-[#11151E]/90 border border-white/10 rounded-2xl p-5 space-y-2.5">
@@ -1022,17 +1032,46 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
                   Chain smooth slides through glowing orange apex clipping gates to raise your
                   multiplier while keeping clear of the barriers.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
+                <a
+                  href="/drift-king/"
+                  onClick={(e) => {
+                    e.preventDefault();
                     onSelectGame('drift-king');
                     document.getElementById('game-select')?.scrollIntoView({ behavior: 'smooth' });
                   }}
-                  className="text-xs font-semibold text-orange-400 hover:text-orange-300 cursor-pointer"
+                  className="inline-block text-xs font-semibold text-orange-400 hover:text-orange-300"
                 >
                   Launch Drift King →
-                </button>
+                </a>
               </article>
+            </div>
+
+            <div className="bg-[#11151E]/85 border border-white/10 rounded-2xl p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-display font-bold text-lg text-white">
+                  All 4 Playable 3D Racing Circuits
+                </h3>
+                <a
+                  href="/circuits/"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onOpenCircuits();
+                  }}
+                  className="text-xs font-semibold text-orange-400 hover:text-orange-300"
+                >
+                  Full Track Guide →
+                </a>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                {TRACK_LAYOUTS.map((trk) => (
+                  <div key={trk.id} className="bg-[#090B10]/85 border border-white/10 rounded-xl p-3 space-y-1">
+                    <div className="font-semibold text-white">{trk.name}</div>
+                    <div className="text-orange-400 font-mono-tabular">
+                      {trk.lengthKmLabel} · {trk.featureLabel}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -1043,8 +1082,19 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
                 <ul className="space-y-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
                   <li>
                     <strong className="text-white">4 Distinct 3D Machines:</strong> Start in the
-                    agile Apex GT3 and unlock the widebody Veloce RS, mid-engine Phantom V10, and
-                    twin-fin Obsidian Hypercar with Engine, Nitro, Tire, and Aero upgrades.
+                    agile Nexora GT3-R and unlock the Vortex Drift RS, Spectre V10 Twin-Turbo, and
+                    Phantom Apex Prototype with Engine, Tire, Gearbox, and Nitro upgrades in the{' '}
+                    <a
+                      href="/garage/"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onOpenGarage();
+                      }}
+                      className="text-orange-400 underline"
+                    >
+                      3D Garage
+                    </a>
+                    .
                   </li>
                   <li>
                     <strong className="text-white">Perfect Countdown Launch:</strong> Hold throttle
@@ -1083,6 +1133,15 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
                       times are saved automatically in your browser.
                     </dd>
                   </div>
+                  <div>
+                    <dt className="font-semibold text-white">
+                      How do Challenge a Friend links work?
+                    </dt>
+                    <dd className="text-slate-300 mt-0.5">
+                      Copy your Challenge Link from any finish screen and send it to friends—beating
+                      a shared target awards a +250 CR bonus with no account needed.
+                    </dd>
+                  </div>
                 </dl>
               </article>
             </div>
@@ -1094,34 +1153,76 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
       <footer className="relative z-10 flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-10 border-t border-white/10 bg-[#090B10]/90 text-xs text-slate-400">
         <span>© {new Date().getFullYear()} Nexora Games · Free 3D Browser Racing Arcade</span>
         <div className="flex flex-wrap items-center gap-4 text-slate-300">
-          <button type="button" onClick={onOpenGarage} className="md:hidden text-amber-400 font-semibold cursor-pointer">
-            Garage
-          </button>
           <a
-            href="#game-guide"
+            href="/circuits/"
             onClick={(e) => {
               e.preventDefault();
-              document.getElementById('game-guide')?.scrollIntoView({ behavior: 'smooth' });
+              onOpenCircuits();
             }}
             className="hover:text-white transition-colors"
           >
-            Game Guide
+            Circuits
           </a>
-          <button type="button" onClick={onOpenHowToPlay} className="hover:text-white transition-colors cursor-pointer">
+          <a
+            href="/garage/"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenGarage();
+            }}
+            className="md:hidden text-amber-400 font-semibold"
+          >
+            Garage
+          </a>
+          <a
+            href="/how-to-play/"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenHowToPlay();
+            }}
+            className="hover:text-white transition-colors"
+          >
             Controls
-          </button>
-          <button type="button" onClick={onOpenPrivacy} className="hover:text-white transition-colors cursor-pointer">
+          </a>
+          <a
+            href="/privacy/"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenPrivacy();
+            }}
+            className="hover:text-white transition-colors"
+          >
             Privacy Policy
-          </button>
-          <button type="button" onClick={onOpenTerms} className="hover:text-white transition-colors cursor-pointer">
+          </a>
+          <a
+            href="/terms/"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenTerms();
+            }}
+            className="hover:text-white transition-colors"
+          >
             Terms of Use
-          </button>
-          <button type="button" onClick={onOpenContact} className="text-orange-400 hover:text-orange-300 font-semibold transition-colors cursor-pointer">
+          </a>
+          <a
+            href="/contact/"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenContact();
+            }}
+            className="text-orange-400 hover:text-orange-300 font-semibold transition-colors"
+          >
             Contact Us
-          </button>
-          <button type="button" onClick={onOpenAbout} className="hover:text-white transition-colors cursor-pointer">
+          </a>
+          <a
+            href="/about/"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenAbout();
+            }}
+            className="hover:text-white transition-colors"
+          >
             About Nexora Games
-          </button>
+          </a>
         </div>
       </footer>
     </div>

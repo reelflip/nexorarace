@@ -2,7 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import heroFallbackImg from './assets/images/nexora_circuit_hero_1794683666595.jpg';
 import { GarageModal } from './components/GarageModal';
 import { ContactModal } from './components/ContactModal';
-import { AboutModal, HowToPlayModal, PrivacyPolicyModal, TermsModal } from './components/InfoModals';
+import {
+  AboutModal,
+  CircuitsModal,
+  HowToPlayModal,
+  PrivacyPolicyModal,
+  TermsModal,
+} from './components/InfoModals';
 import { LandingOverlay } from './components/LandingOverlay';
 import { PauseModal } from './components/PauseModal';
 import { RaceHud } from './components/RaceHud';
@@ -97,10 +103,19 @@ function getInitialChallengeFromUrl(): ActiveChallenge | null {
   return parseChallengeFromSearch(window.location.search);
 }
 
+function getNormalizedPathSlug(): string {
+  if (typeof window === 'undefined') return '';
+  return window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+}
+
 function getInitialGameFromUrl(): GameTitle {
   if (typeof window === 'undefined') return 'street-racer';
   const ch = getInitialChallengeFromUrl();
   if (ch) return ch.gameTitle;
+  const slug = getNormalizedPathSlug();
+  if (slug === 'highway-rush' || slug === 'drift-king' || slug === 'street-racer') {
+    return slug;
+  }
   const param = new URLSearchParams(window.location.search).get('game');
   if (param === 'highway-rush' || param === 'drift-king' || param === 'street-racer') {
     return param;
@@ -142,6 +157,7 @@ function getInitialTrackFromUrl(): TrackLayoutId {
 
 function getInitialModalFromUrl():
   | 'none'
+  | 'circuits'
   | 'garage'
   | 'settings'
   | 'howto'
@@ -150,7 +166,16 @@ function getInitialModalFromUrl():
   | 'terms'
   | 'contact' {
   if (typeof window === 'undefined') return 'none';
+  const slug = getNormalizedPathSlug();
+  if (slug === 'circuits') return 'circuits';
+  if (slug === 'contact') return 'contact';
+  if (slug === 'privacy') return 'privacy';
+  if (slug === 'terms') return 'terms';
+  if (slug === 'about') return 'about';
+  if (slug === 'how-to-play') return 'howto';
+  if (slug === 'garage') return 'garage';
   const page = new URLSearchParams(window.location.search).get('page');
+  if (page === 'circuits') return 'circuits';
   if (page === 'contact') return 'contact';
   if (page === 'privacy') return 'privacy';
   if (page === 'terms') return 'terms';
@@ -195,7 +220,7 @@ export default function App() {
   }>({ points: [], bounds: { minX: -150, maxX: 170, minZ: -140, maxZ: 155 } });
 
   const [activeModal, setActiveModal] = useState<
-    'none' | 'garage' | 'settings' | 'howto' | 'about' | 'privacy' | 'terms' | 'contact'
+    'none' | 'circuits' | 'garage' | 'settings' | 'howto' | 'about' | 'privacy' | 'terms' | 'contact'
   >(() => getInitialModalFromUrl());
   const [isTouchDevice, setIsTouchDevice] = useState(false);
 
@@ -313,41 +338,47 @@ export default function App() {
     const pageMap: Partial<
       Record<typeof activeModal, { slug: string; title: string; description: string }>
     > = {
+      circuits: {
+        slug: 'circuits',
+        title: '3D Race Circuits & Track Guide – Nexora Rush',
+        description:
+          'Explore all 4 Nexora Rush 3D tracks—Metro Loop, Harbor Skyline GP, Apex Switchback, and Drift Touge—with corner guides and lap tips.',
+      },
       contact: {
         slug: 'contact',
-        title: 'Contact Us – Nexora Rush',
+        title: 'Contact Nexora Games – Feedback & Advertising',
         description:
-          'Contact Nexora Games for feedback, bug reports, advertising, or business inquiries.',
+          'Reach the Nexora Rush team for gameplay feedback, bug reports, sponsorship inquiries, or browser game advertising opportunities.',
       },
       privacy: {
         slug: 'privacy',
-        title: 'Privacy Policy – Nexora Rush',
+        title: 'Privacy Policy – Nexora Rush & Nexora Games',
         description:
-          'Read how Nexora Rush handles local browser storage, settings, and advertising disclosures.',
+          'Read how Nexora Rush handles local browser storage for your cars, credits, and lap records, plus analytics and ad disclosures.',
       },
       terms: {
         slug: 'terms',
-        title: 'Terms of Use – Nexora Rush',
+        title: 'Terms of Use – Nexora Rush Browser Racing',
         description:
-          'Terms of use and arcade browser license for Nexora Rush, Highway Rush, and Drift King.',
+          'Review the terms of use, fair play rules, and free browser arcade access guidelines for Nexora Rush and Nexora Games.',
       },
       about: {
         slug: 'about',
-        title: 'About Nexora Games – Nexora Rush',
+        title: 'About Nexora Games – 3D Browser Racing Studio',
         description:
-          'Learn about Nexora Games, an independent browser-native 3D WebGL street racing arcade.',
+          'Learn about Nexora Games, building instant-load 3D WebGL street racing experiences for desktop, tablet, and mobile browsers.',
       },
       howto: {
         slug: 'how-to-play',
-        title: 'Controls & How to Play – Nexora Rush',
+        title: 'Controls & Pro Driving Tips – Nexora Rush',
         description:
-          'Desktop keyboard and mobile touch controls, perfect launch timing, and drift guides for Nexora Rush.',
+          'Master desktop WASD and mobile touch driving controls, countdown perfect launches, slipstream drafting, and 5 camera views in Nexora Rush.',
       },
       garage: {
         slug: 'garage',
-        title: '3D Garage & Car Upgrades – Nexora Rush',
+        title: '3D Garage, Supercars & Tuning – Nexora Rush',
         description:
-          'Unlock GT3 and hypercars and tune Engine, Nitro, Tires, and Aero in the Nexora Rush 3D Garage.',
+          'Compare Nexora GT3-R, Vortex Drift RS, Spectre V10, and Phantom Apex Prototype cars plus Stage 1–3 Engine, Tire, Gearbox, and Nitro upgrades.',
       },
     };
 
@@ -355,15 +386,18 @@ export default function App() {
     const seo = activePageSeo ?? SEO_BY_GAME[selectedGame];
     document.title = seo.title;
 
-    const baseUrl = window.location.origin + window.location.pathname;
+    const origin = window.location.origin;
+    const currentSlug = getNormalizedPathSlug();
     const canonicalUrl = activePageSeo
-      ? `${baseUrl}?page=${activePageSeo.slug}`
+      ? `${origin}/${activePageSeo.slug}/`
       : selectedGame === 'street-racer'
         ? selectedMode === 'circuit'
-          ? baseUrl
-          : `${baseUrl}?game=street-racer&mode=${selectedMode}`
-        : `${baseUrl}?game=${selectedGame}`;
-    const coverUrl = `${window.location.origin}/og-cover.jpg`;
+          ? currentSlug === 'street-racer'
+            ? `${origin}/street-racer/`
+            : `${origin}/`
+          : `${origin}/?game=street-racer&mode=${selectedMode}`
+        : `${origin}/${selectedGame}/`;
+    const coverUrl = `${origin}/og-cover.jpg`;
 
     if (!activeChallenge && window.location.href !== canonicalUrl) {
       window.history.replaceState(null, '', canonicalUrl);
@@ -682,6 +716,10 @@ export default function App() {
             handleUpdateSettings({ ...settings, liveryId });
           }}
           onStartRace={handleStartRace}
+          onOpenCircuits={() => {
+            audioRef.current?.playUiClick();
+            setActiveModal('circuits');
+          }}
           onOpenGarage={() => {
             audioRef.current?.playUiClick();
             setActiveModal('garage');
@@ -807,6 +845,25 @@ export default function App() {
           settings={settings}
           unlockedLiveries={profile.unlockedLiveries}
           onUpdate={handleUpdateSettings}
+          onClose={() => {
+            audioRef.current?.playUiClick();
+            setActiveModal('none');
+          }}
+        />
+      )}
+
+      {activeModal === 'circuits' && (
+        <CircuitsModal
+          onSelectAndPlay={(layoutId) => {
+            audioRef.current?.playUiClick();
+            setSelectedGame('street-racer');
+            setSelectedTrackLayout(layoutId);
+            if (engineRef.current && selectedMode !== 'daily-challenge') {
+              engineRef.current.setGameTitle('street-racer', layoutId);
+              setMinimapPath(engineRef.current.getMinimapInfo());
+            }
+            setActiveModal('none');
+          }}
           onClose={() => {
             audioRef.current?.playUiClick();
             setActiveModal('none');

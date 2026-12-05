@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {applySeoSubpageToHtml, findSeoPageByPath, SEO_SUBPAGES} from './seo-pages';
 
 const ROOT_DIR = import.meta.dirname;
 const PRODUCTION_ORIGIN = 'https://www.nexorarush.com';
@@ -22,9 +23,9 @@ function seoMetaPlugin() {
 
   return {
     name: 'nexora-seo-meta',
-    transformIndexHtml(html: string) {
+    transformIndexHtml(html: string, ctx?: { originalUrl?: string }) {
       const origin = configuredOrigin || PRODUCTION_ORIGIN;
-      return html
+      let out = html
         .replace(
           '<!-- canonical-url-placeholder -->',
           `<link rel="canonical" href="${origin}/" />`,
@@ -38,6 +39,13 @@ function seoMetaPlugin() {
           '<meta name="twitter:image" content="/og-cover.jpg" />',
           `<meta name="twitter:image" content="${origin}/og-cover.jpg" />`,
         );
+
+      const reqPath = (ctx?.originalUrl || '/').split('?')[0];
+      const subpage = findSeoPageByPath(reqPath);
+      if (subpage) {
+        out = applySeoSubpageToHtml(out, subpage, origin);
+      }
+      return out;
     },
     configureServer(server: {
       middlewares: {
@@ -69,8 +77,23 @@ function seoMetaPlugin() {
     },
     writeBundle() {
       const origin = configuredOrigin || PRODUCTION_ORIGIN;
-      const distSitemap = path.resolve(ROOT_DIR, 'dist/sitemap.xml');
-      const distRobots = path.resolve(ROOT_DIR, 'dist/robots.txt');
+      const distDir = path.resolve(ROOT_DIR, 'dist');
+      const distIndexPath = path.join(distDir, 'index.html');
+      const distSitemap = path.join(distDir, 'sitemap.xml');
+      const distRobots = path.join(distDir, 'robots.txt');
+
+      if (fs.existsSync(distIndexPath)) {
+        const builtIndexHtml = fs.readFileSync(distIndexPath, 'utf8');
+        for (const page of SEO_SUBPAGES) {
+          const pageDir = path.join(distDir, page.slug);
+          fs.mkdirSync(pageDir, {recursive: true});
+          fs.writeFileSync(
+            path.join(pageDir, 'index.html'),
+            applySeoSubpageToHtml(builtIndexHtml, page, origin),
+          );
+        }
+      }
+
       if (fs.existsSync(distSitemap)) {
         const raw = fs.readFileSync(distSitemap, 'utf8');
         fs.writeFileSync(distSitemap, raw.replaceAll('__APP_ORIGIN__', origin));

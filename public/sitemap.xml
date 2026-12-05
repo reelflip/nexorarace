@@ -6,47 +6,52 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>__APP_ORIGIN__/?game=street-racer</loc>
+    <loc>__APP_ORIGIN__/street-racer/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>__APP_ORIGIN__/?game=highway-rush</loc>
+    <loc>__APP_ORIGIN__/highway-rush/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>__APP_ORIGIN__/?game=drift-king</loc>
+    <loc>__APP_ORIGIN__/drift-king/</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>__APP_ORIGIN__/?page=garage</loc>
+    <loc>__APP_ORIGIN__/circuits/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>__APP_ORIGIN__/?page=how-to-play</loc>
+    <loc>__APP_ORIGIN__/garage/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>__APP_ORIGIN__/how-to-play/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>__APP_ORIGIN__/?page=about</loc>
+    <loc>__APP_ORIGIN__/about/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>__APP_ORIGIN__/?page=contact</loc>
+    <loc>__APP_ORIGIN__/contact/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>__APP_ORIGIN__/?page=privacy</loc>
+    <loc>__APP_ORIGIN__/privacy/</loc>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>__APP_ORIGIN__/?page=terms</loc>
+    <loc>__APP_ORIGIN__/terms/</loc>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>

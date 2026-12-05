@@ -1,10 +1,95 @@
 import React from 'react';
-import { X } from 'lucide-react';
+import { MapPin, Play, X } from 'lucide-react';
+import { TRACK_LAYOUTS } from '../game/trackLayouts';
+import { TrackLayoutId } from '../game/types';
 import { NexoraLogo } from './NexoraLogo';
 
 interface ModalProps {
   onClose: () => void;
 }
+
+interface CircuitsModalProps {
+  onSelectAndPlay: (layoutId: TrackLayoutId) => void;
+  onClose: () => void;
+}
+
+export const CircuitsModal: React.FC<CircuitsModalProps> = ({ onSelectAndPlay, onClose }) => {
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#090B10]/85 overflow-y-auto">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="circuits-title"
+        className="w-full max-w-2xl bg-[#11151E] border border-white/15 rounded-2xl p-6 space-y-5 my-auto"
+      >
+        <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
+          <div className="flex items-center gap-2.5">
+            <MapPin className="w-5 h-5 text-orange-400" />
+            <h2 id="circuits-title" className="font-display font-bold text-xl text-white">
+              3D Circuits &amp; Track Guide
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close Circuits Guide"
+            className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          All four 3D tracks are open to race anytime in <strong className="text-white">Street Racer</strong> (Circuit, Time Trial Ghost Lap, and Free Drive) or featured on rotation in Daily Challenge.
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          {TRACK_LAYOUTS.map((trk) => (
+            <article
+              key={trk.id}
+              className="bg-[#0B0E14] border border-white/12 rounded-xl p-4 flex flex-col justify-between gap-3"
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display font-bold text-base text-white">{trk.name}</h3>
+                  <span className="font-mono-tabular text-[11px] font-semibold text-orange-400">
+                    {trk.lengthKmLabel}
+                  </span>
+                </div>
+                <div className="text-xs font-medium text-slate-400">{trk.featureLabel}</div>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {trk.id === 'metro-loop'
+                    ? 'Elevated overpass bridge, high-speed underpass tunnel, and fast sweeping final sector.'
+                    : trk.id === 'harbor-sprint'
+                      ? 'Longest straightaways and sweeping waterfront flyovers ideal for Nitrous top-speed builds.'
+                      : trk.id === 'apex-switchback'
+                        ? 'Technical chicane sequence and tight hairpins rewarding early braking and Tire upgrades.'
+                        : 'Extra-wide touge sweepers crafted for long drifts and clean corner exits.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onSelectAndPlay(trk.id)}
+                className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-orange-600/20 hover:bg-orange-600 border border-orange-500/40 text-orange-300 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>Select Track</span>
+              </button>
+            </article>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="w-full py-2.5 rounded-xl bg-[#1A202E] hover:bg-[#232B3D] border border-white/15 text-white text-sm font-semibold transition-colors cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  );
+};
 
 export const HowToPlayModal: React.FC<ModalProps> = ({ onClose }) => {
   return (
