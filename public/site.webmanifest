@@ -1,0 +1,17 @@
+{
+  "name": "Nexora Street Racer — Nexora Games",
+  "short_name": "Nexora Racer",
+  "description": "Free browser-based 3D street racing arcade featuring Street Racer circuits, Highway Rush traffic weaving, and Drift King touge score attack.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090B10",
+  "theme_color": "#090B10",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
