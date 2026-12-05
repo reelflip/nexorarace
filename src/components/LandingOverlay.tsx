@@ -52,6 +52,7 @@ interface LandingOverlayProps {
   onOpenAbout: () => void;
   onOpenPrivacy: () => void;
   onOpenTerms: () => void;
+  onOpenContact: () => void;
 }
 
 const GAME_CATALOG: Array<{
@@ -142,6 +143,7 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
   onOpenAbout,
   onOpenPrivacy,
   onOpenTerms,
+  onOpenContact,
 }) => {
   const bestRaceKey = getBestRaceKey(selectedMode, settings.difficulty);
   const bestRaceTime = bestRaceKey ? (records[bestRaceKey] as number | null) : null;
@@ -1007,6 +1009,9 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
           </button>
           <button type="button" onClick={onOpenTerms} className="hover:text-white transition-colors cursor-pointer">
             Terms of Use
+          </button>
+          <button type="button" onClick={onOpenContact} className="text-orange-400 hover:text-orange-300 font-semibold transition-colors cursor-pointer">
+            Contact Us
           </button>
           <button type="button" onClick={onOpenAbout} className="hover:text-white transition-colors cursor-pointer">
             About Nexora Games

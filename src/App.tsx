@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import heroFallbackImg from './assets/images/nexora_circuit_hero_1794683666595.jpg';
 import { GarageModal } from './components/GarageModal';
+import { ContactModal } from './components/ContactModal';
 import { AboutModal, HowToPlayModal, PrivacyPolicyModal, TermsModal } from './components/InfoModals';
 import { LandingOverlay } from './components/LandingOverlay';
 import { PauseModal } from './components/PauseModal';
@@ -93,6 +94,21 @@ function getInitialGameFromUrl(): GameTitle {
   return 'street-racer';
 }
 
+function getInitialModalFromUrl():
+  | 'none'
+  | 'garage'
+  | 'settings'
+  | 'howto'
+  | 'about'
+  | 'privacy'
+  | 'terms'
+  | 'contact' {
+  if (typeof window === 'undefined') return 'none';
+  const page = new URLSearchParams(window.location.search).get('page');
+  if (page === 'contact') return 'contact';
+  return 'none';
+}
+
 export default function App() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<NexoraRaceEngine | null>(null);
@@ -117,8 +133,8 @@ export default function App() {
   }>({ points: [], bounds: { minX: -150, maxX: 170, minZ: -140, maxZ: 155 } });
 
   const [activeModal, setActiveModal] = useState<
-    'none' | 'garage' | 'settings' | 'howto' | 'about' | 'privacy' | 'terms'
-  >('none');
+    'none' | 'garage' | 'settings' | 'howto' | 'about' | 'privacy' | 'terms' | 'contact'
+  >(() => getInitialModalFromUrl());
   const [isTouchDevice, setIsTouchDevice] = useState(false);
 
   // Track touch capability for Auto touch controls
@@ -204,16 +220,33 @@ export default function App() {
 
   // Keep SEO title, meta description, canonical, and OpenGraph tags synced dynamically
   useEffect(() => {
-    const seo = SEO_BY_GAME[selectedGame];
+    const isContactPage = activeModal === 'contact';
+    const seo = isContactPage
+      ? {
+          title: 'Contact Us – Nexora Rush',
+          description:
+            'Contact Nexora Games for feedback, bug reports, advertising, or business inquiries.',
+        }
+      : SEO_BY_GAME[selectedGame];
     document.title = seo.title;
 
     const baseUrl = window.location.origin + window.location.pathname;
-    const canonicalUrl =
-      selectedGame === 'street-racer' ? baseUrl : `${baseUrl}?game=${selectedGame}`;
+    const canonicalUrl = isContactPage
+      ? `${baseUrl}?page=contact`
+      : selectedGame === 'street-racer'
+        ? baseUrl
+        : `${baseUrl}?game=${selectedGame}`;
     const coverUrl = `${window.location.origin}/og-cover.jpg`;
 
-    const currentQueryGame = new URLSearchParams(window.location.search).get('game');
-    if (
+    const params = new URLSearchParams(window.location.search);
+    const currentQueryGame = params.get('game');
+    const currentQueryPage = params.get('page');
+    if (isContactPage) {
+      if (currentQueryPage !== 'contact') {
+        window.history.replaceState(null, '', canonicalUrl);
+      }
+    } else if (
+      currentQueryPage !== null ||
       (selectedGame === 'street-racer' && currentQueryGame !== null) ||
       (selectedGame !== 'street-racer' && currentQueryGame !== selectedGame)
     ) {
@@ -245,9 +278,9 @@ export default function App() {
     trackAnalyticsEvent('page_view', {
       page_title: seo.title,
       page_location: canonicalUrl,
-      game_title: selectedGame,
+      game_title: isContactPage ? 'contact' : selectedGame,
     });
-  }, [selectedGame]);
+  }, [selectedGame, activeModal]);
 
   // Refresh Daily Challenge automatically across local midnight while on menu
   useEffect(() => {
@@ -540,6 +573,10 @@ export default function App() {
             audioRef.current?.playUiClick();
             setActiveModal('terms');
           }}
+          onOpenContact={() => {
+            audioRef.current?.playUiClick();
+            setActiveModal('contact');
+          }}
         />
       )}
 
@@ -662,6 +699,15 @@ export default function App() {
 
       {activeModal === 'terms' && (
         <TermsModal
+          onClose={() => {
+            audioRef.current?.playUiClick();
+            setActiveModal('none');
+          }}
+        />
+      )}
+
+      {activeModal === 'contact' && (
+        <ContactModal
           onClose={() => {
             audioRef.current?.playUiClick();
             setActiveModal('none');

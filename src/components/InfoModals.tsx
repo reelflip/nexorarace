@@ -186,6 +186,10 @@ export const PrivacyPolicyModal: React.FC<ModalProps> = ({ onClose }) => {
             WebGL capabilities are checked locally on-device purely to select safe frame pacing and
             shadow quality.
           </p>
+          <p>
+            <strong className="text-white">Contact:</strong> For privacy questions or publisher
+            inquiries, please reach out through the Contact Us page in the site footer.
+          </p>
         </div>
 
         <button
