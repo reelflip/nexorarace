@@ -52,7 +52,8 @@ export const ContactModal: React.FC<ContactModalProps> = ({ onClose }) => {
         body: JSON.stringify(payload),
       });
 
-      if (apiRes.status !== 404 && apiRes.status !== 405) {
+      const isJsonApi = apiRes.headers.get('content-type')?.includes('application/json') ?? false;
+      if (apiRes.status !== 404 && apiRes.status !== 405 && isJsonApi) {
         const apiData = (await apiRes.json().catch(() => null)) as {
           ok?: boolean;
           error?: string;

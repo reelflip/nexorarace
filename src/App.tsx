@@ -57,9 +57,9 @@ const INITIAL_TELEMETRY: HudTelemetry = {
 
 const SEO_BY_GAME: Record<GameTitle, { title: string; description: string }> = {
   'street-racer': {
-    title: 'Nexora Street Racer – Free 3D Browser Racing Game',
+    title: 'Nexora Rush – Free 3D Browser Street Racing Game',
     description:
-      'Race 3D city circuits, weave expressway traffic in Highway Rush, and drift mountain hairpins in Drift King. Play Nexora Street Racer free in your browser.',
+      'Play Nexora Rush free in your browser. Race 3D city circuits, weave traffic in Highway Rush, and slide mountain hairpins in Drift King with zero downloads.',
   },
   'highway-rush': {
     title: 'Nexora Highway Rush – Free 3D Traffic Weaving Game',
@@ -94,6 +94,20 @@ function getInitialGameFromUrl(): GameTitle {
   return 'street-racer';
 }
 
+function getInitialModeFromUrl(): GameMode {
+  if (typeof window === 'undefined') return 'circuit';
+  const mode = new URLSearchParams(window.location.search).get('mode');
+  if (
+    mode === 'circuit' ||
+    mode === 'time-trial' ||
+    mode === 'daily-challenge' ||
+    mode === 'free-drive'
+  ) {
+    return mode;
+  }
+  return 'circuit';
+}
+
 function getInitialModalFromUrl():
   | 'none'
   | 'garage'
@@ -106,6 +120,11 @@ function getInitialModalFromUrl():
   if (typeof window === 'undefined') return 'none';
   const page = new URLSearchParams(window.location.search).get('page');
   if (page === 'contact') return 'contact';
+  if (page === 'privacy') return 'privacy';
+  if (page === 'terms') return 'terms';
+  if (page === 'about') return 'about';
+  if (page === 'how-to-play') return 'howto';
+  if (page === 'garage') return 'garage';
   return 'none';
 }
 
@@ -121,7 +140,7 @@ export default function App() {
     getDailyChallengeSnapshot(),
   );
   const [selectedGame, setSelectedGame] = useState<GameTitle>(() => getInitialGameFromUrl());
-  const [selectedMode, setSelectedMode] = useState<GameMode>('circuit');
+  const [selectedMode, setSelectedMode] = useState<GameMode>(() => getInitialModeFromUrl());
   const [phase, setPhase] = useState<GamePhase>('menu');
   const [telemetry, setTelemetry] = useState<HudTelemetry>(INITIAL_TELEMETRY);
   const [raceResult, setRaceResult] = useState<RaceResult | null>(null);
@@ -220,36 +239,62 @@ export default function App() {
 
   // Keep SEO title, meta description, canonical, and OpenGraph tags synced dynamically
   useEffect(() => {
-    const isContactPage = activeModal === 'contact';
-    const seo = isContactPage
-      ? {
-          title: 'Contact Us – Nexora Rush',
-          description:
-            'Contact Nexora Games for feedback, bug reports, advertising, or business inquiries.',
-        }
-      : SEO_BY_GAME[selectedGame];
+    const pageMap: Partial<
+      Record<typeof activeModal, { slug: string; title: string; description: string }>
+    > = {
+      contact: {
+        slug: 'contact',
+        title: 'Contact Us – Nexora Rush',
+        description:
+          'Contact Nexora Games for feedback, bug reports, advertising, or business inquiries.',
+      },
+      privacy: {
+        slug: 'privacy',
+        title: 'Privacy Policy – Nexora Rush',
+        description:
+          'Read how Nexora Rush handles local browser storage, settings, and advertising disclosures.',
+      },
+      terms: {
+        slug: 'terms',
+        title: 'Terms of Use – Nexora Rush',
+        description:
+          'Terms of use and arcade browser license for Nexora Rush, Highway Rush, and Drift King.',
+      },
+      about: {
+        slug: 'about',
+        title: 'About Nexora Games – Nexora Rush',
+        description:
+          'Learn about Nexora Games, an independent browser-native 3D WebGL street racing arcade.',
+      },
+      howto: {
+        slug: 'how-to-play',
+        title: 'Controls & How to Play – Nexora Rush',
+        description:
+          'Desktop keyboard and mobile touch controls, perfect launch timing, and drift guides for Nexora Rush.',
+      },
+      garage: {
+        slug: 'garage',
+        title: '3D Garage & Car Upgrades – Nexora Rush',
+        description:
+          'Unlock GT3 and hypercars and tune Engine, Nitro, Tires, and Aero in the Nexora Rush 3D Garage.',
+      },
+    };
+
+    const activePageSeo = pageMap[activeModal];
+    const seo = activePageSeo ?? SEO_BY_GAME[selectedGame];
     document.title = seo.title;
 
     const baseUrl = window.location.origin + window.location.pathname;
-    const canonicalUrl = isContactPage
-      ? `${baseUrl}?page=contact`
+    const canonicalUrl = activePageSeo
+      ? `${baseUrl}?page=${activePageSeo.slug}`
       : selectedGame === 'street-racer'
-        ? baseUrl
+        ? selectedMode === 'circuit'
+          ? baseUrl
+          : `${baseUrl}?game=street-racer&mode=${selectedMode}`
         : `${baseUrl}?game=${selectedGame}`;
     const coverUrl = `${window.location.origin}/og-cover.jpg`;
 
-    const params = new URLSearchParams(window.location.search);
-    const currentQueryGame = params.get('game');
-    const currentQueryPage = params.get('page');
-    if (isContactPage) {
-      if (currentQueryPage !== 'contact') {
-        window.history.replaceState(null, '', canonicalUrl);
-      }
-    } else if (
-      currentQueryPage !== null ||
-      (selectedGame === 'street-racer' && currentQueryGame !== null) ||
-      (selectedGame !== 'street-racer' && currentQueryGame !== selectedGame)
-    ) {
+    if (window.location.href !== canonicalUrl) {
       window.history.replaceState(null, '', canonicalUrl);
     }
 
@@ -278,9 +323,9 @@ export default function App() {
     trackAnalyticsEvent('page_view', {
       page_title: seo.title,
       page_location: canonicalUrl,
-      game_title: isContactPage ? 'contact' : selectedGame,
+      game_title: activePageSeo ? activePageSeo.slug : selectedGame,
     });
-  }, [selectedGame, activeModal]);
+  }, [selectedGame, selectedMode, activeModal]);
 
   // Refresh Daily Challenge automatically across local midnight while on menu
   useEffect(() => {

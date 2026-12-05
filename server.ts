@@ -4,7 +4,7 @@ import path from 'path';
 const PORT = Number(process.env.PORT) || 3000;
 const CONTACT_TARGET_EMAIL = 'vikas.00@gmail.com';
 const FORMSUBMIT_AJAX_URL = `https://formsubmit.co/ajax/${CONTACT_TARGET_EMAIL}`;
-const PRODUCTION_ORIGIN = 'https://nexorarush.com';
+const PRODUCTION_ORIGIN = 'https://www.nexorarush.com';
 
 const rateBucket = new Map<string, { count: number; resetAt: number }>();
 

@@ -5,7 +5,7 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 const ROOT_DIR = import.meta.dirname;
-const PRODUCTION_ORIGIN = 'https://nexorarush.com';
+const PRODUCTION_ORIGIN = 'https://www.nexorarush.com';
 
 function resolveConfiguredAppOrigin(): string {
   const raw = process.env.APP_URL?.trim();
