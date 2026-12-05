@@ -70,11 +70,11 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-end justify-between px-4 pb-5 sm:px-6 sm:pb-6 touch-control-zone"
-      style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex items-end justify-between px-2.5 pb-4 min-[420px]:px-4 sm:px-6 sm:pb-6 touch-control-zone"
+      style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
     >
       {/* Left Cluster: Steering */}
-      <div className="pointer-events-auto flex items-center gap-3">
+      <div className="pointer-events-auto flex items-center gap-1.5 min-[420px]:gap-3">
         <TouchPad
           label="Steer Left"
           active={left}
@@ -82,14 +82,14 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
             setLeft(v);
             onInputChange({ steerLeft: v });
           }}
-          className={`w-[74px] h-[74px] sm:w-20 sm:h-20 ${
+          className={`w-[58px] h-[62px] min-[420px]:w-[70px] min-[420px]:h-[72px] sm:w-20 sm:h-20 ${
             left
               ? 'bg-orange-500/85 border-orange-300 text-white'
               : 'bg-[#0B0E14]/80 border-white/20 text-slate-100'
           }`}
         >
-          <ArrowLeft className="w-7 h-7" />
-          <span className="text-[11px] font-semibold tracking-wide mt-0.5">LEFT</span>
+          <ArrowLeft className="w-6 h-6 sm:w-7 sm:h-7" />
+          <span className="text-[10px] sm:text-[11px] font-semibold tracking-wide mt-0.5">LEFT</span>
         </TouchPad>
 
         <TouchPad
@@ -99,20 +99,20 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
             setRight(v);
             onInputChange({ steerRight: v });
           }}
-          className={`w-[74px] h-[74px] sm:w-20 sm:h-20 ${
+          className={`w-[58px] h-[62px] min-[420px]:w-[70px] min-[420px]:h-[72px] sm:w-20 sm:h-20 ${
             right
               ? 'bg-orange-500/85 border-orange-300 text-white'
               : 'bg-[#0B0E14]/80 border-white/20 text-slate-100'
           }`}
         >
-          <ArrowRight className="w-7 h-7" />
-          <span className="text-[11px] font-semibold tracking-wide mt-0.5">RIGHT</span>
+          <ArrowRight className="w-6 h-6 sm:w-7 sm:h-7" />
+          <span className="text-[10px] sm:text-[11px] font-semibold tracking-wide mt-0.5">RIGHT</span>
         </TouchPad>
       </div>
 
       {/* Right Cluster: Nitro, Drift, Brake/Reverse, Gas */}
-      <div className="pointer-events-auto flex items-end gap-2 sm:gap-3">
-        <div className="flex flex-col items-end gap-2">
+      <div className="pointer-events-auto flex items-end gap-1.5 min-[420px]:gap-2 sm:gap-3">
+        <div className="flex flex-col items-end gap-1.5 min-[420px]:gap-2">
           <TouchPad
             label="Nitrous Boost"
             active={nitro || nitroActive}
@@ -120,7 +120,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
               setNitro(v);
               onInputChange({ nitro: v });
             }}
-            className={`w-14 h-12 sm:w-16 sm:h-14 ${
+            className={`w-[50px] h-[42px] min-[420px]:w-14 min-[420px]:h-12 sm:w-16 sm:h-14 ${
               nitro || nitroActive
                 ? 'bg-sky-500 border-sky-200 text-slate-950'
                 : nitroRatio > 0.08
@@ -128,8 +128,8 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
                   : 'bg-[#0B0E14]/70 border-white/10 text-slate-500'
             }`}
           >
-            <Flame className="w-4 h-4" />
-            <span className="text-[10px] font-bold tracking-wide">NITRO</span>
+            <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <span className="text-[9px] sm:text-[10px] font-bold tracking-wide">NITRO</span>
           </TouchPad>
 
           <TouchPad
@@ -139,13 +139,13 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
               setHandbrake(v);
               onInputChange({ handbrake: v });
             }}
-            className={`w-14 h-12 sm:w-16 sm:h-14 ${
+            className={`w-[50px] h-[42px] min-[420px]:w-14 min-[420px]:h-12 sm:w-16 sm:h-14 ${
               handbrake
                 ? 'bg-amber-500/85 border-amber-300 text-slate-950'
                 : 'bg-[#0B0E14]/80 border-white/20 text-slate-200'
             }`}
           >
-            <span className="text-[11px] font-bold tracking-wide">DRIFT</span>
+            <span className="text-[10px] sm:text-[11px] font-bold tracking-wide">DRIFT</span>
           </TouchPad>
         </div>
 
@@ -156,14 +156,14 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
             setBrake(v);
             onInputChange({ brake: v });
           }}
-          className={`w-[66px] h-[74px] sm:w-[74px] sm:h-20 ${
+          className={`w-[54px] h-[62px] min-[420px]:w-[64px] min-[420px]:h-[72px] sm:w-[74px] sm:h-20 ${
             brake
               ? 'bg-red-600/90 border-red-300 text-white'
               : 'bg-[#0B0E14]/80 border-red-500/40 text-red-200'
           }`}
         >
-          <OctagonX className="w-6 h-6" />
-          <span className="text-[11px] font-semibold tracking-wide mt-0.5">BRAKE</span>
+          <OctagonX className="w-5 h-5 sm:w-6 sm:h-6" />
+          <span className="text-[10px] sm:text-[11px] font-semibold tracking-wide mt-0.5">BRAKE</span>
         </TouchPad>
 
         <TouchPad
@@ -173,14 +173,14 @@ export const MobileControls: React.FC<MobileControlsProps> = ({
             setGas(v);
             onInputChange({ accelerate: v });
           }}
-          className={`w-[76px] h-[94px] sm:w-22 sm:h-24 ${
+          className={`w-[62px] h-[78px] min-[420px]:w-[74px] min-[420px]:h-[92px] sm:w-22 sm:h-24 ${
             gas
               ? 'bg-orange-500 border-orange-200 text-white'
               : 'bg-orange-600/85 border-orange-400/60 text-white'
           }`}
         >
-          <ChevronUp className="w-8 h-8" />
-          <span className="text-xs font-bold tracking-wider mt-0.5">GAS</span>
+          <ChevronUp className="w-7 h-7 sm:w-8 sm:h-8" />
+          <span className="text-[11px] sm:text-xs font-bold tracking-wider mt-0.5">GAS</span>
         </TouchPad>
       </div>
     </div>

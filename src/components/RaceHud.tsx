@@ -90,35 +90,38 @@ export const RaceHud: React.FC<RaceHudProps> = ({
             : 'Bumper';
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-3 sm:p-5 select-none">
+    <div
+      className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between p-2.5 sm:p-5 select-none"
+      style={{ paddingTop: 'max(0.625rem, env(safe-area-inset-top))' }}
+    >
       {/* Top HUD Bar */}
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-1.5 sm:gap-3">
         {/* Top-Left: Game-Specific Primary Counter */}
         {telemetry.gameTitle === 'highway-rush' ? (
-          <div className="pointer-events-auto bg-[#0B0E14]/88 border border-white/12 rounded-xl px-4 py-2.5 sm:px-4 sm:py-3 min-w-[155px]">
-            <div className="text-[11px] font-medium text-slate-400">Score</div>
-            <div className="font-mono-tabular font-bold text-xl sm:text-2xl text-white leading-none mt-0.5">
+          <div className="pointer-events-auto bg-[#0B0E14]/88 border border-white/12 rounded-xl px-2.5 py-2 sm:px-4 sm:py-3 min-w-[104px] sm:min-w-[155px]">
+            <div className="text-[10px] sm:text-[11px] font-medium text-slate-400">Score</div>
+            <div className="font-mono-tabular font-bold text-base sm:text-2xl text-white leading-none mt-0.5">
               {(telemetry.score ?? 0).toLocaleString()}
             </div>
-            <div className="mt-1.5 flex items-center justify-between gap-3 text-[11px] text-slate-400 font-mono-tabular">
+            <div className="mt-1 sm:mt-1.5 flex items-center justify-between gap-2 text-[10px] sm:text-[11px] text-slate-400 font-mono-tabular">
               <span>{(telemetry.distanceKm ?? 0).toFixed(2)} km</span>
-              <span className="text-orange-400">{telemetry.nearMissCount ?? 0} passes</span>
+              <span className="hidden min-[400px]:inline text-orange-400">{telemetry.nearMissCount ?? 0} passes</span>
             </div>
           </div>
         ) : telemetry.gameTitle === 'drift-king' ? (
-          <div className="pointer-events-auto bg-[#0B0E14]/88 border border-white/12 rounded-xl px-4 py-2.5 sm:px-4 sm:py-3 min-w-[155px]">
-            <div className="text-[11px] font-medium text-slate-400">Banked Score</div>
-            <div className="font-mono-tabular font-bold text-xl sm:text-2xl text-white leading-none mt-0.5">
+          <div className="pointer-events-auto bg-[#0B0E14]/88 border border-white/12 rounded-xl px-2.5 py-2 sm:px-4 sm:py-3 min-w-[104px] sm:min-w-[155px]">
+            <div className="text-[10px] sm:text-[11px] font-medium text-slate-400">Banked</div>
+            <div className="font-mono-tabular font-bold text-base sm:text-2xl text-white leading-none mt-0.5">
               {(telemetry.score ?? 0).toLocaleString()}
             </div>
-            <div className="mt-1.5 flex items-center justify-between gap-3 text-[11px] text-slate-400 font-mono-tabular">
-              <span>{telemetry.driftZonesHit ?? 0} apex gates</span>
-              <span className="text-amber-400">Drift Touge</span>
+            <div className="mt-1 sm:mt-1.5 flex items-center justify-between gap-2 text-[10px] sm:text-[11px] text-slate-400 font-mono-tabular">
+              <span>{telemetry.driftZonesHit ?? 0} apex</span>
+              <span className="hidden min-[400px]:inline text-amber-400">Drift Touge</span>
             </div>
           </div>
         ) : (
           <div className="flex flex-col items-start gap-2">
-            <div className="pointer-events-auto bg-[#0B0E14]/88 border border-white/12 rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3 min-w-[140px]">
+            <div className="pointer-events-auto bg-[#0B0E14]/88 border border-white/12 rounded-xl px-2.5 py-2 sm:px-4 sm:py-3 min-w-[96px] sm:min-w-[140px]">
               <div className="flex items-baseline gap-3">
                 {mode === 'circuit' && (
                   <div>
@@ -205,29 +208,29 @@ export const RaceHud: React.FC<RaceHudProps> = ({
 
         {/* Top-Center: Combo / Countdown Clock / Race Timer */}
         {telemetry.gameTitle === 'highway-rush' ? (
-          <div className="bg-[#0B0E14]/88 border border-white/12 rounded-xl px-4 py-2 sm:px-6 sm:py-2.5 text-center min-w-[150px]">
-            <div className="text-[11px] font-medium text-slate-400">Near-Miss Combo</div>
-            <div className="font-display font-bold text-xl sm:text-2xl text-orange-400 tabular-nums leading-tight">
+          <div className="bg-[#0B0E14]/88 border border-white/12 rounded-xl px-2.5 py-1.5 sm:px-6 sm:py-2.5 min-w-[104px] sm:min-w-[150px] text-center">
+            <div className="text-[10px] sm:text-[11px] font-medium text-slate-400">Combo</div>
+            <div className="font-display font-bold text-lg sm:text-2xl text-orange-400 tabular-nums leading-tight">
               {telemetry.comboMultiplier ?? 1}x
             </div>
-            <div className="mt-1.5 h-1.5 w-full rounded-xs bg-white/10 overflow-hidden">
+            <div className="mt-1 sm:mt-1.5 h-1.5 w-full rounded-xs bg-white/10 overflow-hidden">
               <div
                 className="h-full bg-orange-500 transition-[width] duration-75"
                 style={{ width: `${Math.round((telemetry.comboTimerRatio ?? 0) * 100)}%` }}
               />
             </div>
             {telemetry.oncomingActive && (
-              <div className="mt-1.5 flex items-center justify-center gap-1 text-[10px] font-bold tracking-wider text-red-400 uppercase">
+              <div className="mt-1 flex items-center justify-center gap-1 text-[9px] sm:text-[10px] font-bold tracking-wider text-red-400 uppercase">
                 <AlertTriangle className="w-3 h-3" />
-                <span>Oncoming Blitz · 2x Score</span>
+                <span>Oncoming · 2x</span>
               </div>
             )}
           </div>
         ) : telemetry.gameTitle === 'drift-king' ? (
-          <div className="bg-[#0B0E14]/88 border border-white/12 rounded-xl px-4 py-2 sm:px-6 sm:py-2.5 text-center min-w-[175px]">
-            <div className="text-[11px] font-medium text-slate-400">Time Remaining</div>
+          <div className="bg-[#0B0E14]/88 border border-white/12 rounded-xl px-2.5 py-1.5 sm:px-6 sm:py-2.5 min-w-[114px] sm:min-w-[175px] text-center">
+            <div className="text-[10px] sm:text-[11px] font-medium text-slate-400">Time Left</div>
             <div
-              className={`font-mono-tabular font-bold text-lg sm:text-2xl tracking-tight leading-tight ${
+              className={`font-mono-tabular font-bold text-base sm:text-2xl tracking-tight leading-tight ${
                 (telemetry.timeRemainingMs ?? 90000) < 15000 ? 'text-red-400' : 'text-white'
               }`}
             >
@@ -235,7 +238,7 @@ export const RaceHud: React.FC<RaceHudProps> = ({
             </div>
             {(telemetry.pendingScore ?? 0) > 0 ? (
               <div className="mt-1 space-y-1">
-                <div className="font-mono-tabular text-xs font-bold text-amber-400">
+                <div className="font-mono-tabular text-[11px] sm:text-xs font-bold text-amber-400">
                   +{(telemetry.pendingScore ?? 0).toLocaleString()} × {telemetry.comboMultiplier ?? 1}x
                 </div>
                 <div className="h-1 w-full rounded-xs bg-white/10 overflow-hidden">
@@ -246,26 +249,26 @@ export const RaceHud: React.FC<RaceHudProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="mt-0.5 text-[11px] text-slate-400">Slide to build chain</div>
+              <div className="mt-0.5 text-[10px] sm:text-[11px] text-slate-400">Slide to chain</div>
             )}
           </div>
         ) : (
           <div className="flex flex-col items-center gap-1.5">
-            <div className="bg-[#0B0E14]/88 border border-white/12 rounded-xl px-4 py-2 sm:px-5 sm:py-2.5 text-center">
-              <div className="text-[11px] font-medium text-slate-400">
+            <div className="bg-[#0B0E14]/88 border border-white/12 rounded-xl px-2.5 py-1.5 sm:px-5 sm:py-2.5 text-center">
+              <div className="text-[10px] sm:text-[11px] font-medium text-slate-400">
                 {mode === 'free-drive' ? 'Drive Time' : 'Race Time'}
               </div>
-              <div className="font-mono-tabular font-bold text-lg sm:text-2xl text-white tracking-tight leading-tight">
+              <div className="font-mono-tabular font-bold text-base sm:text-2xl text-white tracking-tight leading-tight">
                 {formatRaceTime(telemetry.raceTimeMs)}
               </div>
               {mode !== 'free-drive' && (
-                <div className="mt-0.5 flex items-center justify-center gap-2 text-[11px] text-slate-400 font-mono-tabular">
+                <div className="mt-0.5 flex items-center justify-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] text-slate-400 font-mono-tabular">
                   <span>Lap {formatRaceTime(telemetry.currentLapTimeMs)}</span>
                   {telemetry.bestLapTimeMs !== null && (
-                    <>
+                    <span className="hidden sm:inline-flex items-center gap-2">
                       <span aria-hidden="true">·</span>
                       <span className="text-amber-400">Best {formatRaceTime(telemetry.bestLapTimeMs)}</span>
-                    </>
+                    </span>
                   )}
                   {telemetry.ghostActive && (
                     <>
@@ -294,33 +297,34 @@ export const RaceHud: React.FC<RaceHudProps> = ({
         )}
 
         {/* Top-Right: Camera, Sound, Pause */}
-        <div className="pointer-events-auto flex items-center gap-2">
+        <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={onCycleCamera}
             title="Switch Camera View"
-            className="hidden sm:inline-flex items-center gap-1.5 h-11 px-3 rounded-xl bg-[#0B0E14]/88 border border-white/12 text-xs font-medium text-slate-200 hover:bg-slate-800/90 hover:border-white/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            aria-label={`Switch Camera View (${cameraLabel})`}
+            className="inline-flex items-center justify-center gap-1.5 w-10 h-10 sm:w-auto sm:h-11 sm:px-3 rounded-xl bg-[#0B0E14]/88 border border-white/12 text-xs font-medium text-slate-200 hover:bg-slate-800/90 hover:border-white/25 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Camera className="w-4 h-4 text-orange-400" />
-            <span>{cameraLabel}</span>
+            <span className="hidden sm:inline">{cameraLabel}</span>
           </button>
 
           <button
             type="button"
             onClick={onToggleSound}
             aria-label={soundEnabled ? 'Mute Audio' : 'Unmute Audio'}
-            className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[#0B0E14]/88 border border-white/12 text-slate-200 hover:bg-slate-800/90 hover:border-white/25 transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#0B0E14]/88 border border-white/12 text-slate-200 hover:bg-slate-800/90 hover:border-white/25 transition-colors cursor-pointer"
           >
-            {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5 text-slate-500" />}
+            {soundEnabled ? <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" /> : <VolumeX className="w-4 h-4 sm:w-5 sm:h-5 text-slate-500" />}
           </button>
 
           <button
             type="button"
             onClick={onPause}
             aria-label="Pause Game"
-            className="inline-flex items-center justify-center gap-1.5 min-w-[44px] h-11 px-3 rounded-xl bg-[#0B0E14]/88 border border-white/15 text-slate-100 hover:bg-orange-600 hover:border-orange-400 transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 w-10 h-10 sm:w-auto sm:min-w-[44px] sm:h-11 sm:px-3 rounded-xl bg-[#0B0E14]/88 border border-white/15 text-slate-100 hover:bg-orange-600 hover:border-orange-400 transition-colors cursor-pointer"
           >
-            <Pause className="w-5 h-5" />
+            <Pause className="w-4 h-4 sm:w-5 sm:h-5" />
             <span className="hidden md:inline text-xs font-semibold">Pause</span>
           </button>
         </div>
@@ -394,20 +398,20 @@ export const RaceHud: React.FC<RaceHudProps> = ({
 
       {/* Bottom Telemetry Strip (Moves cleanly above mobile touch pads when active) */}
       <div
-        className={`flex items-end justify-between gap-4 ${
-          showTouchControls ? 'mb-[108px] sm:mb-[116px]' : ''
+        className={`flex items-end justify-between gap-2 sm:gap-4 ${
+          showTouchControls ? 'mb-[92px] min-[420px]:mb-[108px] sm:mb-[116px]' : ''
         }`}
       >
         {/* Bottom-Left: Circuit Mini-Map (Street Racer & Drift King) or Expressway Badge (Highway Rush) */}
         {telemetry.gameTitle === 'highway-rush' ? (
-          <div className="bg-[#0B0E14]/85 border border-white/12 rounded-xl px-3.5 py-2.5 text-xs space-y-1">
+          <div className="bg-[#0B0E14]/85 border border-white/12 rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 text-xs space-y-1">
             <div className="font-display font-bold text-white">4-Lane Expressway</div>
             <div className="text-slate-400 font-mono-tabular">
               Time: {formatRaceTime(telemetry.raceTimeMs)}
             </div>
           </div>
         ) : (
-          <div className="bg-[#0B0E14]/85 border border-white/12 rounded-xl p-2 w-[112px] h-[94px] sm:w-[138px] sm:h-[112px]">
+          <div className="bg-[#0B0E14]/85 border border-white/12 rounded-xl p-1.5 sm:p-2 w-[92px] h-[78px] min-[420px]:w-[112px] min-[420px]:h-[94px] sm:w-[138px] sm:h-[112px]">
             <svg viewBox="0 0 120 100" className="w-full h-full" aria-label="Circuit Map">
               {mapGeometry.pathD && (
                 <>
