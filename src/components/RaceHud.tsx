@@ -207,94 +207,102 @@ export const RaceHud: React.FC<RaceHudProps> = ({
         )}
 
         {/* Top-Center: Combo / Countdown Clock / Race Timer */}
-        {telemetry.gameTitle === 'highway-rush' ? (
-          <div className="bg-[#0B0E14]/88 border border-white/12 rounded-xl px-2.5 py-1.5 sm:px-6 sm:py-2.5 min-w-[104px] sm:min-w-[150px] text-center">
-            <div className="text-[10px] sm:text-[11px] font-medium text-slate-400">Combo</div>
-            <div className="font-display font-bold text-lg sm:text-2xl text-orange-400 tabular-nums leading-tight">
-              {telemetry.comboMultiplier ?? 1}x
-            </div>
-            <div className="mt-1 sm:mt-1.5 h-1.5 w-full rounded-xs bg-white/10 overflow-hidden">
-              <div
-                className="h-full bg-orange-500 transition-[width] duration-75"
-                style={{ width: `${Math.round((telemetry.comboTimerRatio ?? 0) * 100)}%` }}
-              />
-            </div>
-            {telemetry.oncomingActive && (
-              <div className="mt-1 flex items-center justify-center gap-1 text-[9px] sm:text-[10px] font-bold tracking-wider text-red-400 uppercase">
-                <AlertTriangle className="w-3 h-3" />
-                <span>Oncoming · 2x</span>
+        <div className="flex flex-col items-center gap-1.5">
+          {telemetry.gameTitle === 'highway-rush' ? (
+            <div className="bg-[#0B0E14]/88 border border-white/12 rounded-xl px-2.5 py-1.5 sm:px-6 sm:py-2.5 min-w-[104px] sm:min-w-[150px] text-center">
+              <div className="text-[10px] sm:text-[11px] font-medium text-slate-400">Combo</div>
+              <div className="font-display font-bold text-lg sm:text-2xl text-orange-400 tabular-nums leading-tight">
+                {telemetry.comboMultiplier ?? 1}x
               </div>
-            )}
-          </div>
-        ) : telemetry.gameTitle === 'drift-king' ? (
-          <div className="bg-[#0B0E14]/88 border border-white/12 rounded-xl px-2.5 py-1.5 sm:px-6 sm:py-2.5 min-w-[114px] sm:min-w-[175px] text-center">
-            <div className="text-[10px] sm:text-[11px] font-medium text-slate-400">Time Left</div>
-            <div
-              className={`font-mono-tabular font-bold text-base sm:text-2xl tracking-tight leading-tight ${
-                (telemetry.timeRemainingMs ?? 90000) < 15000 ? 'text-red-400' : 'text-white'
-              }`}
-            >
-              {formatRaceTime(telemetry.timeRemainingMs ?? 90000)}
-            </div>
-            {(telemetry.pendingScore ?? 0) > 0 ? (
-              <div className="mt-1 space-y-1">
-                <div className="font-mono-tabular text-[11px] sm:text-xs font-bold text-amber-400">
-                  +{(telemetry.pendingScore ?? 0).toLocaleString()} × {telemetry.comboMultiplier ?? 1}x
-                </div>
-                <div className="h-1 w-full rounded-xs bg-white/10 overflow-hidden">
-                  <div
-                    className="h-full bg-amber-400 transition-[width] duration-75"
-                    style={{ width: `${Math.round((telemetry.comboTimerRatio ?? 0) * 100)}%` }}
-                  />
-                </div>
+              <div className="mt-1 sm:mt-1.5 h-1.5 w-full rounded-xs bg-white/10 overflow-hidden">
+                <div
+                  className="h-full bg-orange-500 transition-[width] duration-75"
+                  style={{ width: `${Math.round((telemetry.comboTimerRatio ?? 0) * 100)}%` }}
+                />
               </div>
-            ) : (
-              <div className="mt-0.5 text-[10px] sm:text-[11px] text-slate-400">Slide to chain</div>
-            )}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-1.5">
-            <div className="bg-[#0B0E14]/88 border border-white/12 rounded-xl px-2.5 py-1.5 sm:px-5 sm:py-2.5 text-center">
-              <div className="text-[10px] sm:text-[11px] font-medium text-slate-400">
-                {mode === 'free-drive' ? 'Drive Time' : 'Race Time'}
-              </div>
-              <div className="font-mono-tabular font-bold text-base sm:text-2xl text-white tracking-tight leading-tight">
-                {formatRaceTime(telemetry.raceTimeMs)}
-              </div>
-              {mode !== 'free-drive' && (
-                <div className="mt-0.5 flex items-center justify-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] text-slate-400 font-mono-tabular">
-                  <span>Lap {formatRaceTime(telemetry.currentLapTimeMs)}</span>
-                  {telemetry.bestLapTimeMs !== null && (
-                    <span className="hidden sm:inline-flex items-center gap-2">
-                      <span aria-hidden="true">·</span>
-                      <span className="text-amber-400">Best {formatRaceTime(telemetry.bestLapTimeMs)}</span>
-                    </span>
-                  )}
-                  {telemetry.ghostActive && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="text-sky-400">Ghost Live</span>
-                    </>
-                  )}
+              {telemetry.oncomingActive && (
+                <div className="mt-1 flex items-center justify-center gap-1 text-[9px] sm:text-[10px] font-bold tracking-wider text-red-400 uppercase">
+                  <AlertTriangle className="w-3 h-3" />
+                  <span>Oncoming · 2x</span>
                 </div>
               )}
             </div>
-
-            {telemetry.splitDeltaMs !== null && telemetry.splitDeltaMs !== undefined && (
+          ) : telemetry.gameTitle === 'drift-king' ? (
+            <div className="bg-[#0B0E14]/88 border border-white/12 rounded-xl px-2.5 py-1.5 sm:px-6 sm:py-2.5 min-w-[114px] sm:min-w-[175px] text-center">
+              <div className="text-[10px] sm:text-[11px] font-medium text-slate-400">Time Left</div>
               <div
-                key={telemetry.splitDeltaSeq}
-                className={`px-3 py-1 rounded-lg border font-mono-tabular text-xs font-bold ${
-                  telemetry.splitDeltaMs <= 0
-                    ? 'bg-emerald-950/90 border-emerald-500/50 text-emerald-300'
-                    : 'bg-red-950/90 border-red-500/50 text-red-300'
+                className={`font-mono-tabular font-bold text-base sm:text-2xl tracking-tight leading-tight ${
+                  (telemetry.timeRemainingMs ?? 90000) < 15000 ? 'text-red-400' : 'text-white'
                 }`}
               >
-                Split {telemetry.splitDeltaMs <= 0 ? '-' : '+'}
-                {(Math.abs(telemetry.splitDeltaMs) / 1000).toFixed(2)}s
+                {formatRaceTime(telemetry.timeRemainingMs ?? 90000)}
               </div>
-            )}
-          </div>
-        )}
+              {(telemetry.pendingScore ?? 0) > 0 ? (
+                <div className="mt-1 space-y-1">
+                  <div className="font-mono-tabular text-[11px] sm:text-xs font-bold text-amber-400">
+                    +{(telemetry.pendingScore ?? 0).toLocaleString()} × {telemetry.comboMultiplier ?? 1}x
+                  </div>
+                  <div className="h-1 w-full rounded-xs bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full bg-amber-400 transition-[width] duration-75"
+                      style={{ width: `${Math.round((telemetry.comboTimerRatio ?? 0) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-0.5 text-[10px] sm:text-[11px] text-slate-400">Slide to chain</div>
+              )}
+            </div>
+          ) : (
+            <>
+              <div className="bg-[#0B0E14]/88 border border-white/12 rounded-xl px-2.5 py-1.5 sm:px-5 sm:py-2.5 text-center">
+                <div className="text-[10px] sm:text-[11px] font-medium text-slate-400">
+                  {mode === 'free-drive' ? 'Drive Time' : 'Race Time'}
+                </div>
+                <div className="font-mono-tabular font-bold text-base sm:text-2xl text-white tracking-tight leading-tight">
+                  {formatRaceTime(telemetry.raceTimeMs)}
+                </div>
+                {mode !== 'free-drive' && (
+                  <div className="mt-0.5 flex items-center justify-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] text-slate-400 font-mono-tabular">
+                    <span>Lap {formatRaceTime(telemetry.currentLapTimeMs)}</span>
+                    {telemetry.bestLapTimeMs !== null && (
+                      <span className="hidden sm:inline-flex items-center gap-2">
+                        <span aria-hidden="true">·</span>
+                        <span className="text-amber-400">Best {formatRaceTime(telemetry.bestLapTimeMs)}</span>
+                      </span>
+                    )}
+                    {telemetry.ghostActive && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-sky-400">Ghost Live</span>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {telemetry.splitDeltaMs !== null && telemetry.splitDeltaMs !== undefined && (
+                <div
+                  key={telemetry.splitDeltaSeq}
+                  className={`px-3 py-1 rounded-lg border font-mono-tabular text-xs font-bold ${
+                    telemetry.splitDeltaMs <= 0
+                      ? 'bg-emerald-950/90 border-emerald-500/50 text-emerald-300'
+                      : 'bg-red-950/90 border-red-500/50 text-red-300'
+                  }`}
+                >
+                  Split {telemetry.splitDeltaMs <= 0 ? '-' : '+'}
+                  {(Math.abs(telemetry.splitDeltaMs) / 1000).toFixed(2)}s
+                </div>
+              )}
+            </>
+          )}
+
+          {telemetry.challengeTargetText && (
+            <div className="px-2.5 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/50 font-mono-tabular text-[10px] sm:text-[11px] font-bold text-amber-200">
+              Target: {telemetry.challengeTargetText}
+            </div>
+          )}
+        </div>
 
         {/* Top-Right: Camera, Sound, Pause */}
         <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">

@@ -38,6 +38,7 @@ import { RainWeatherSystem } from './rainWeather';
 import { createProceduralTextures, ProceduralTextureSet } from './textures';
 import { TireSmokeSystem } from './tireSmoke';
 import { CityCircuit, createCityCircuit } from './track';
+import { getTrackLayoutConfig } from './trackLayouts';
 import { createWetRoadUniforms, WetRoadUniforms } from './wetRoadShader';
 import {
   CAR_LIVERIES,
@@ -2285,6 +2286,8 @@ export class NexoraRaceEngine {
     const result: RaceResult = {
       gameTitle: 'street-racer',
       mode: this.mode,
+      trackLayout: this.currentLayoutId,
+      trackName: getTrackLayoutConfig(this.currentLayoutId).name,
       difficulty: this.difficulty,
       totalTimeMs,
       lapTimesMs: [...player.lapTimesMs],

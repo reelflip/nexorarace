@@ -10,9 +10,15 @@ import { ReplayOverlay } from './components/ReplayOverlay';
 import { ResultsModal } from './components/ResultsModal';
 import { SettingsModal } from './components/SettingsModal';
 import { RaceAudioEngine } from './game/audio';
+import {
+  ActiveChallenge,
+  evaluateChallengeOutcome,
+  formatChallengeTarget,
+  parseChallengeFromSearch,
+} from './game/challengeLinks';
 import { getDailyChallengeSnapshot, getTodayDateKey } from './game/dailyChallenge';
 import { NexoraRaceEngine } from './game/engine';
-import { loadPlayerProfile } from './game/progression';
+import { awardChallengeVictoryBonus, loadPlayerProfile } from './game/progression';
 import { loadRecords, loadSettings, saveSettings } from './game/storage';
 import {
   BestRecords,
@@ -29,6 +35,7 @@ import {
   RaceResult,
   ReplayCameraMode,
   ReplayStatus,
+  TrackLayoutId,
 } from './game/types';
 
 const INITIAL_TELEMETRY: HudTelemetry = {
@@ -85,8 +92,15 @@ function trackAnalyticsEvent(eventName: string, params: Record<string, string>) 
   }
 }
 
+function getInitialChallengeFromUrl(): ActiveChallenge | null {
+  if (typeof window === 'undefined') return null;
+  return parseChallengeFromSearch(window.location.search);
+}
+
 function getInitialGameFromUrl(): GameTitle {
   if (typeof window === 'undefined') return 'street-racer';
+  const ch = getInitialChallengeFromUrl();
+  if (ch) return ch.gameTitle;
   const param = new URLSearchParams(window.location.search).get('game');
   if (param === 'highway-rush' || param === 'drift-king' || param === 'street-racer') {
     return param;
@@ -96,6 +110,8 @@ function getInitialGameFromUrl(): GameTitle {
 
 function getInitialModeFromUrl(): GameMode {
   if (typeof window === 'undefined') return 'circuit';
+  const ch = getInitialChallengeFromUrl();
+  if (ch) return ch.mode;
   const mode = new URLSearchParams(window.location.search).get('mode');
   if (
     mode === 'circuit' ||
@@ -106,6 +122,22 @@ function getInitialModeFromUrl(): GameMode {
     return mode;
   }
   return 'circuit';
+}
+
+function getInitialTrackFromUrl(): TrackLayoutId {
+  if (typeof window === 'undefined') return 'metro-loop';
+  const ch = getInitialChallengeFromUrl();
+  if (ch) return ch.trackLayout;
+  const track = new URLSearchParams(window.location.search).get('track');
+  if (
+    track === 'metro-loop' ||
+    track === 'harbor-sprint' ||
+    track === 'apex-switchback' ||
+    track === 'drift-touge'
+  ) {
+    return track;
+  }
+  return 'metro-loop';
 }
 
 function getInitialModalFromUrl():
@@ -139,8 +171,19 @@ export default function App() {
   const [dailyChallenge, setDailyChallenge] = useState<DailyChallengeSnapshot>(() =>
     getDailyChallengeSnapshot(),
   );
+  const [activeChallenge, setActiveChallenge] = useState<ActiveChallenge | null>(() =>
+    getInitialChallengeFromUrl(),
+  );
+  const [challengeOutcome, setChallengeOutcome] = useState<{
+    won: boolean;
+    deltaText: string;
+    bonusCredits: number;
+  } | null>(null);
   const [selectedGame, setSelectedGame] = useState<GameTitle>(() => getInitialGameFromUrl());
   const [selectedMode, setSelectedMode] = useState<GameMode>(() => getInitialModeFromUrl());
+  const [selectedTrackLayout, setSelectedTrackLayout] = useState<TrackLayoutId>(() =>
+    getInitialTrackFromUrl(),
+  );
   const [phase, setPhase] = useState<GamePhase>('menu');
   const [telemetry, setTelemetry] = useState<HudTelemetry>(INITIAL_TELEMETRY);
   const [raceResult, setRaceResult] = useState<RaceResult | null>(null);
@@ -155,6 +198,11 @@ export default function App() {
     'none' | 'garage' | 'settings' | 'howto' | 'about' | 'privacy' | 'terms' | 'contact'
   >(() => getInitialModalFromUrl());
   const [isTouchDevice, setIsTouchDevice] = useState(false);
+
+  const activeChallengeRef = useRef<ActiveChallenge | null>(activeChallenge);
+  useEffect(() => {
+    activeChallengeRef.current = activeChallenge;
+  }, [activeChallenge]);
 
   // Track touch capability for Auto touch controls
   useEffect(() => {
@@ -191,9 +239,30 @@ export default function App() {
         setTelemetry(nextTelemetry);
       },
       onRaceFinished: (result) => {
+        const outcome = evaluateChallengeOutcome(activeChallengeRef.current, result);
+        if (outcome) {
+          if (outcome.won) {
+            const awarded = awardChallengeVictoryBonus();
+            setProfile(awarded.profile);
+            setChallengeOutcome({
+              won: true,
+              deltaText: outcome.deltaText,
+              bonusCredits: awarded.bonusCredits,
+            });
+          } else {
+            setChallengeOutcome({
+              won: false,
+              deltaText: outcome.deltaText,
+              bonusCredits: 0,
+            });
+            setProfile(loadPlayerProfile());
+          }
+        } else {
+          setChallengeOutcome(null);
+          setProfile(loadPlayerProfile());
+        }
         setRaceResult(result);
         setRecords(loadRecords());
-        setProfile(loadPlayerProfile());
         setDailyChallenge(getDailyChallengeSnapshot());
       },
       onReplayStatus: (status) => {
@@ -206,8 +275,10 @@ export default function App() {
 
     engineRef.current = engine;
     if (selectedGame !== 'street-racer') {
-      const initialLayout = selectedGame === 'drift-king' ? 'drift-touge' : 'metro-loop';
+      const initialLayout = selectedGame === 'drift-king' ? 'drift-touge' : selectedTrackLayout;
       engine.setGameTitle(selectedGame, initialLayout);
+    } else if (selectedTrackLayout !== 'metro-loop') {
+      engine.setTrackLayout(selectedTrackLayout);
     }
     setMinimapPath(engine.getMinimapInfo());
 
@@ -294,7 +365,7 @@ export default function App() {
         : `${baseUrl}?game=${selectedGame}`;
     const coverUrl = `${window.location.origin}/og-cover.jpg`;
 
-    if (window.location.href !== canonicalUrl) {
+    if (!activeChallenge && window.location.href !== canonicalUrl) {
       window.history.replaceState(null, '', canonicalUrl);
     }
 
@@ -325,7 +396,7 @@ export default function App() {
       page_location: canonicalUrl,
       game_title: activePageSeo ? activePageSeo.slug : selectedGame,
     });
-  }, [selectedGame, selectedMode, activeModal]);
+  }, [selectedGame, selectedMode, activeModal, activeChallenge]);
 
   // Refresh Daily Challenge automatically across local midnight while on menu
   useEffect(() => {
@@ -350,6 +421,7 @@ export default function App() {
     window.focus();
     audioRef.current?.playUiClick();
     setRaceResult(null);
+    setChallengeOutcome(null);
     setActiveModal('none');
     const latestDaily = getDailyChallengeSnapshot();
     setDailyChallenge(latestDaily);
@@ -358,7 +430,7 @@ export default function App() {
         ? 'drift-touge'
         : selectedMode === 'daily-challenge'
           ? latestDaily.layoutId
-          : 'metro-loop';
+          : selectedTrackLayout;
     engineRef.current?.startRace(selectedMode, settings.difficulty, targetLayout, selectedGame);
     trackAnalyticsEvent('race_start', {
       game_title: selectedGame,
@@ -368,7 +440,7 @@ export default function App() {
     if (engineRef.current) {
       setMinimapPath(engineRef.current.getMinimapInfo());
     }
-  }, [selectedGame, selectedMode, settings.difficulty]);
+  }, [selectedGame, selectedMode, selectedTrackLayout, settings.difficulty]);
 
   const handlePause = useCallback(() => {
     (document.activeElement as HTMLElement | null)?.blur?.();
@@ -387,6 +459,7 @@ export default function App() {
   const handleReturnToMenu = useCallback(() => {
     audioRef.current?.playUiClick();
     setRaceResult(null);
+    setChallengeOutcome(null);
     setActiveModal('none');
     setRecords(loadRecords());
     const latestDaily = getDailyChallengeSnapshot();
@@ -396,12 +469,12 @@ export default function App() {
         ? 'drift-touge'
         : selectedMode === 'daily-challenge'
           ? latestDaily.layoutId
-          : 'metro-loop';
+          : selectedTrackLayout;
     engineRef.current?.returnToMenu(previewLayout, selectedGame);
     if (engineRef.current) {
       setMinimapPath(engineRef.current.getMinimapInfo());
     }
-  }, [selectedGame, selectedMode]);
+  }, [selectedGame, selectedMode, selectedTrackLayout]);
 
   const handleToggleSound = useCallback(() => {
     (document.activeElement as HTMLElement | null)?.blur?.();
@@ -555,12 +628,19 @@ export default function App() {
         <LandingOverlay
           selectedGame={selectedGame}
           selectedMode={selectedMode}
+          selectedTrackLayout={selectedTrackLayout}
+          activeChallenge={activeChallenge}
           settings={settings}
           records={records}
           profile={profile}
           dailyChallenge={dailyChallenge}
           webglError={webglError}
           fallbackImageSrc={heroFallbackImg}
+          onClearChallenge={() => {
+            audioRef.current?.playUiClick();
+            setActiveChallenge(null);
+            setChallengeOutcome(null);
+          }}
           onSelectGame={(game: GameTitle) => {
             audioRef.current?.playUiClick();
             setSelectedGame(game);
@@ -569,7 +649,7 @@ export default function App() {
                 ? 'drift-touge'
                 : selectedMode === 'daily-challenge'
                   ? dailyChallenge.layoutId
-                  : 'metro-loop';
+                  : selectedTrackLayout;
             if (engineRef.current) {
               engineRef.current.setGameTitle(game, targetLayout);
               setMinimapPath(engineRef.current.getMinimapInfo());
@@ -579,9 +659,17 @@ export default function App() {
             audioRef.current?.playUiClick();
             setSelectedMode(mode);
             const targetLayout =
-              mode === 'daily-challenge' ? dailyChallenge.layoutId : 'metro-loop';
+              mode === 'daily-challenge' ? dailyChallenge.layoutId : selectedTrackLayout;
             if (engineRef.current) {
               engineRef.current.setTrackLayout(targetLayout);
+              setMinimapPath(engineRef.current.getMinimapInfo());
+            }
+          }}
+          onSelectTrackLayout={(layoutId: TrackLayoutId) => {
+            audioRef.current?.playUiClick();
+            setSelectedTrackLayout(layoutId);
+            if (selectedMode !== 'daily-challenge' && engineRef.current) {
+              engineRef.current.setTrackLayout(layoutId);
               setMinimapPath(engineRef.current.getMinimapInfo());
             }
           }}
@@ -630,7 +718,16 @@ export default function App() {
         <RaceHud
           phase={phase}
           mode={selectedMode}
-          telemetry={telemetry}
+          telemetry={{
+            ...telemetry,
+            challengeTargetText:
+              activeChallenge &&
+              activeChallenge.gameTitle === telemetry.gameTitle &&
+              (telemetry.gameTitle !== 'street-racer' ||
+                (selectedTrackLayout === activeChallenge.trackLayout && selectedMode !== 'free-drive'))
+                ? formatChallengeTarget(activeChallenge)
+                : null,
+          }}
           minimapPath={minimapPath}
           showTouchControls={showTouchControls}
           soundEnabled={settings.soundEnabled}
@@ -676,6 +773,8 @@ export default function App() {
       {phase === 'finished' && raceResult && activeModal === 'none' && (
         <ResultsModal
           result={raceResult}
+          profile={profile}
+          challengeOutcome={challengeOutcome}
           onWatchReplay={() => handleWatchReplay('finished')}
           onOpenGarage={() => {
             audioRef.current?.playUiClick();

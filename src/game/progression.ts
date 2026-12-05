@@ -351,6 +351,65 @@ export function awardRunProgression(input: AwardRunInput): {
   };
 }
 
+export interface NextGarageGoal {
+  title: string;
+  category: 'car' | 'upgrade';
+  targetCredits: number;
+  currentCredits: number;
+  creditsRemaining: number;
+  progressRatio: number;
+  readyToUnlock: boolean;
+}
+
+export function getNextGarageGoal(profile: PlayerProfile): NextGarageGoal | null {
+  const candidates: Array<{ title: string; category: 'car' | 'upgrade'; cost: number }> = [];
+
+  for (const car of CAR_CATALOG) {
+    if (!profile.unlockedCars.includes(car.id) && car.priceCredits > 0) {
+      candidates.push({ title: car.name, category: 'car', cost: car.priceCredits });
+    }
+  }
+
+  for (const upg of UPGRADE_DEFS) {
+    const lv = profile.upgrades[upg.slot] ?? 0;
+    if (lv < 3) {
+      const cost = upg.stageCosts[lv];
+      candidates.push({
+        title: `${upg.name} Stage ${lv + 1}`,
+        category: 'upgrade',
+        cost,
+      });
+    }
+  }
+
+  if (candidates.length === 0) return null;
+
+  // Prefer the closest affordable/attainable target so players always feel close to the next reward
+  candidates.sort((a, b) => a.cost - b.cost);
+  const chosen = candidates[0];
+  const currentCredits = profile.credits;
+  const creditsRemaining = Math.max(0, chosen.cost - currentCredits);
+
+  return {
+    title: chosen.title,
+    category: chosen.category,
+    targetCredits: chosen.cost,
+    currentCredits,
+    creditsRemaining,
+    progressRatio: Math.max(0, Math.min(1, currentCredits / chosen.cost)),
+    readyToUnlock: creditsRemaining === 0,
+  };
+}
+
+export function awardChallengeVictoryBonus(): { profile: PlayerProfile; bonusCredits: number } {
+  const bonusCredits = 250;
+  const profile = loadPlayerProfile();
+  profile.credits += bonusCredits;
+  profile.xp += 100;
+  savePlayerProfile(profile);
+  return { profile, bonusCredits };
+}
+
 // ============================================================================
 // Live Ghost Lap Recording & Sampling (Time Trial & Daily Challenge)
 // ============================================================================

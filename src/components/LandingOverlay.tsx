@@ -11,15 +11,18 @@ import {
   Play,
   ShieldAlert,
   Sliders,
+  Swords,
   Trophy,
   Wrench,
+  X,
   Zap,
 } from 'lucide-react';
+import { ActiveChallenge, describeChallenge } from '../game/challengeLinks';
 import { formatCountdownHms, getMsUntilNextDay } from '../game/dailyChallenge';
 import { getCarDefinition } from '../game/garageData';
 import { getDriverRankInfo } from '../game/progression';
 import { formatRaceTime, getBestRaceKey } from '../game/storage';
-import { getMinimapPreviewForLayout } from '../game/trackLayouts';
+import { getMinimapPreviewForLayout, getTrackLayoutConfig, TRACK_LAYOUTS } from '../game/trackLayouts';
 import {
   BestRecords,
   CAR_LIVERIES,
@@ -29,20 +32,25 @@ import {
   GameSettings,
   GameTitle,
   PlayerProfile,
+  TrackLayoutId,
 } from '../game/types';
 import { NexoraLogo } from './NexoraLogo';
 
 interface LandingOverlayProps {
   selectedGame: GameTitle;
   selectedMode: GameMode;
+  selectedTrackLayout: TrackLayoutId;
+  activeChallenge: ActiveChallenge | null;
   settings: GameSettings;
   records: BestRecords;
   profile: PlayerProfile;
   dailyChallenge: DailyChallengeSnapshot;
   webglError: string | null;
   fallbackImageSrc: string;
+  onClearChallenge: () => void;
   onSelectGame: (game: GameTitle) => void;
   onSelectMode: (mode: GameMode) => void;
+  onSelectTrackLayout: (layoutId: TrackLayoutId) => void;
   onSelectDifficulty: (difficulty: Difficulty) => void;
   onSelectLivery: (liveryId: string) => void;
   onStartRace: () => void;
@@ -126,14 +134,18 @@ const MODE_OPTIONS: Array<{
 export const LandingOverlay: React.FC<LandingOverlayProps> = ({
   selectedGame,
   selectedMode,
+  selectedTrackLayout,
+  activeChallenge,
   settings,
   records,
   profile,
   dailyChallenge,
   webglError,
   fallbackImageSrc,
+  onClearChallenge,
   onSelectGame,
   onSelectMode,
+  onSelectTrackLayout,
   onSelectDifficulty,
   onSelectLivery,
   onStartRace,
@@ -151,6 +163,9 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
     GAME_CATALOG.find((g) => g.id === selectedGame) ?? GAME_CATALOG[0];
   const driverRank = getDriverRankInfo(profile.xp);
   const activeCar = getCarDefinition(profile.selectedCarId);
+  const activeTrackConfig = getTrackLayoutConfig(
+    selectedMode === 'daily-challenge' ? dailyChallenge.layoutId : selectedTrackLayout,
+  );
 
   const [resetCountdown, setResetCountdown] = useState(() =>
     formatCountdownHms(getMsUntilNextDay()),
@@ -164,7 +179,11 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
   }, []);
 
   const previewLayoutId =
-    selectedGame === 'drift-king' ? 'drift-touge' : dailyChallenge.layoutId;
+    selectedGame === 'drift-king'
+      ? 'drift-touge'
+      : selectedMode === 'daily-challenge'
+        ? dailyChallenge.layoutId
+        : selectedTrackLayout;
 
   const trackPreviewPathD = useMemo(() => {
     const { points, bounds } = getMinimapPreviewForLayout(previewLayoutId);
@@ -303,6 +322,32 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
               })}
             </div>
 
+            {activeChallenge && (
+              <div className="max-w-xl flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/50 text-xs">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Swords className="w-4 h-4 text-amber-300 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="font-bold text-amber-200 truncate">
+                      {activeChallenge.challengerName
+                        ? `${activeChallenge.challengerName}'s Challenge (+250 CR Bonus)`
+                        : 'Friend Challenge Active (+250 CR Bonus)'}
+                    </div>
+                    <div className="text-amber-100/90 truncate">
+                      {describeChallenge(activeChallenge)}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClearChallenge}
+                  aria-label="Clear active challenge"
+                  className="w-7 h-7 rounded-lg flex items-center justify-center text-amber-200 hover:bg-white/10 shrink-0 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
             <div className="space-y-2.5">
               <div className="flex items-center gap-2.5 text-xs font-medium text-orange-400 tracking-wide">
                 <span>Nexora Games Original</span>
@@ -312,9 +357,7 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
                     ? '4-Lane Urban Expressway'
                     : selectedGame === 'drift-king'
                       ? 'Nexora Drift Touge'
-                      : selectedMode === 'daily-challenge'
-                        ? dailyChallenge.layoutName
-                        : 'Metropolitan City Circuit'}
+                      : activeTrackConfig.name}
                 </span>
               </div>
 
@@ -386,8 +429,8 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
                         </button>
                       );
                     })}
-                  </div>
-                </>
+                    </div>
+                  </>
               ) : (
                 <div className="grid grid-cols-3 gap-2.5">
                   {selectedGame === 'highway-rush' ? (
@@ -433,6 +476,39 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
                       </div>
                     </>
                   )}
+                </div>
+              )}
+
+              {/* Circuit Selector (All 4 3D Tracks playable anytime in Street Racer) */}
+              {selectedGame === 'street-racer' && selectedMode !== 'daily-challenge' && (
+                <div className="space-y-1.5 pt-0.5">
+                  <div className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                    Select Circuit
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {TRACK_LAYOUTS.map((trk) => {
+                      const active = selectedTrackLayout === trk.id;
+                      return (
+                        <button
+                          key={trk.id}
+                          type="button"
+                          onClick={() => onSelectTrackLayout(trk.id)}
+                          className={`text-left px-2.5 py-2 rounded-xl border transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-orange-600/20 border-orange-500 text-white'
+                              : 'bg-[#11151E]/90 border-white/12 text-slate-300 hover:border-white/25 hover:text-white'
+                          }`}
+                        >
+                          <div className="font-display font-bold text-xs truncate">
+                            {trk.name.replace(/^Nexora /, '')}
+                          </div>
+                          <div className="text-[10px] text-slate-400 truncate mt-0.5">
+                            {trk.lengthKmLabel} · {trk.featureLabel}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
@@ -790,11 +866,41 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
               </div>
             ) : (
               <div className="bg-[#0E121B]/90 border border-white/12 rounded-2xl p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="font-display font-bold text-base text-white">
-                    Nexora Metro Loop
-                  </span>
-                  <Trophy className="w-4 h-4 text-orange-400" />
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <span className="font-display font-bold text-base text-white">
+                      {activeTrackConfig.name}
+                    </span>
+                    <div className="text-xs text-slate-400 mt-0.5">
+                      {activeTrackConfig.lengthKmLabel} · {activeTrackConfig.featureLabel}
+                    </div>
+                  </div>
+                  <div className="w-24 h-[68px] rounded-lg bg-[#090B10] border border-white/10 p-1 shrink-0">
+                    <svg
+                      viewBox="0 0 96 68"
+                      className="w-full h-full"
+                      aria-label={`${activeTrackConfig.name} layout`}
+                    >
+                      {trackPreviewPathD && (
+                        <>
+                          <path
+                            d={trackPreviewPathD}
+                            fill="none"
+                            stroke="#334155"
+                            strokeWidth="5"
+                            strokeLinejoin="round"
+                          />
+                          <path
+                            d={trackPreviewPathD}
+                            fill="none"
+                            stroke="#F97316"
+                            strokeWidth="2"
+                            strokeLinejoin="round"
+                          />
+                        </>
+                      )}
+                    </svg>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 pt-1 border-t border-white/10">
@@ -817,8 +923,8 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-white/10">
-                  <span>Circuit Length · 1.30 km</span>
-                  <span>6 Checkpoints · Overpass &amp; Tunnel</span>
+                  <span>Circuit Length · {activeTrackConfig.lengthKmLabel}</span>
+                  <span>6 Checkpoints · {activeTrackConfig.featureLabel}</span>
                 </div>
 
                 <button

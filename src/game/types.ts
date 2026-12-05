@@ -289,6 +289,7 @@ export interface HudTelemetry {
   splitDeltaMs?: number | null;
   splitDeltaSeq?: number;
   ghostActive?: boolean;
+  challengeTargetText?: string | null;
 }
 
 export interface RaceStanding {
@@ -312,6 +313,8 @@ export interface DailyChallengeResultSummary {
 export interface RaceResult {
   gameTitle: GameTitle;
   mode: GameMode;
+  trackLayout?: TrackLayoutId;
+  trackName?: string;
   difficulty: Difficulty;
   totalTimeMs: number;
   lapTimesMs: number[];
