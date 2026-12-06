@@ -151,6 +151,61 @@ export const SEO_SUBPAGES: SeoPageConfig[] = [
     ],
   },
   {
+    slug: 'scenic-drive',
+    title: 'Nexora Slow Roads – Endless 3D Scenic Driving Game',
+    description:
+      'Drive endless 3D mountain hills, pine and oak valleys, Red Canyon mesas, and Pacific Coast cliffs in Nexora Slow Roads with live sky presets and Cruise Control.',
+    h1: 'Nexora Slow Roads – Endless 3D Scenic Driving Game',
+    intro:
+      'Step off the competitive racing grid and unwind behind the wheel in Nexora Slow Roads. Cruise an endless procedurally generated 3D mountain highway featuring realistic forested hills, craggy rocky cut-banks, steel valley guardrails, live sky switching, and off-road exploration right in your browser.',
+    sections: [
+      {
+        h2: 'Three Endless 3D Landscapes & Procedural Terrain',
+        paragraphs: [
+          'Every kilometer generates organically ahead of your headlights and sweeps smoothly over winding crests, valley drop-offs, and mountain bends. Swap biomes live from the top HUD bar without interrupting your trip.',
+        ],
+        subitems: [
+          {
+            h3: 'Alpine Peaks & Evergreen Valleys',
+            text: 'Carve sweeping mountain tarmac bordered by steep rocky cut-banks on the inside slope, steel W-beam guardrails along deep valley drop-offs, and dense multi-layered spruce pines, leafy oak trees, wildflower bushes, and tall verge grass.',
+          },
+          {
+            h3: 'Red Canyon Desert Mesas',
+            text: 'Follow wide rust-colored canyon bends framed by stepped sandstone bluffs, weathered fieldstones, warm terracotta hills, and desert saguaro cacti stretching toward distant ridges.',
+          },
+          {
+            h3: 'Pacific Coast Ocean Cliffs',
+            text: 'Cruise undulating coastal bluffs with animated ocean water glistening alongside the right cliffside guardrail and coastal evergreens climbing the grassy slopes on the left.',
+            linkHref: '/garage/',
+            linkLabel: 'Drive Any Customized Car from the 3D Garage',
+          },
+        ],
+      },
+      {
+        h2: 'Daylight, Golden Hour, Starry Night & Cruise Control',
+        paragraphs: [
+          'Launch into crisp Daylight mountain visibility by default, or press T (or click Day, Golden, or Night in the top HUD bar) to shift into warm Golden Hour sunset haze or Starry Night driving illuminated by dual car headlights.',
+          'Tap K (or click Cruise in the top HUD bar) to toggle Cruise Control at a relaxed highway speed so you can focus purely on smooth steering around bends. Need extra pace uphill or on straightaways? Hold Shift or N for Nitrous boost.',
+        ],
+      },
+      {
+        h2: 'Off-Road Physics, Guardrails & Banking Garage Credits',
+        paragraphs: [
+          'Where guardrails open onto gentle slopes, steer off the asphalt anytime to climb grassy hills or explore valleys with responsive off-road suspension heave, tire dust, and solid collision physics around steel guardrails, boulders, and tree trunks.',
+          'Whenever you are ready to wrap up a drive, click Finish & Bank in the top HUD bar to earn +65 CR per kilometer cruised, log your furthest distance in the Scenic Logbook, and generate a Slow Roads Challenge Link (+250 CR bonus) for friends.',
+        ],
+        subitems: [
+          {
+            h3: 'Desktop & Mobile Slow Roads Controls',
+            text: 'Drive with WASD or Arrow keys, tap K for Cruise Control, press T to cycle sky presets, tap C to switch between 5 cameras (Chase, Close, Far, Bonnet, and Bumper), or use automatic multi-touch pedals on phones and tablets.',
+            linkHref: '/how-to-play/',
+            linkLabel: 'View Full Controls & Camera Guide',
+          },
+        ],
+      },
+    ],
+  },
+  {
     slug: 'circuits',
     title: '3D Race Circuits & Track Guide – Nexora Rush',
     description:
@@ -237,7 +292,7 @@ export const SEO_SUBPAGES: SeoPageConfig[] = [
         h2: 'Stage 1–3 Performance Upgrades & Visual Customization',
         paragraphs: [
           'Upgrade Engine (top speed), Tires (corner grip and launch traction), Gearbox (acceleration punch), and Nitro (capacity, thrust, and recharge speed) up to Stage 3. Every upgrade immediately raises your live acceleration, top speed, handling, and Nitrous telemetry bars.',
-          'Pair your mechanical build with eight metallic paint liveries, four neon underglow lighting colors, and selectable GT3, Drag, or Twin-Track carbon rear wings. Your customized car carries directly into Street Racer, Highway Rush, Drift King, and multi-angle Race Replays.',
+          'Pair your mechanical build with eight metallic paint liveries, four neon underglow lighting colors, and selectable GT3, Drag, or Twin-Track carbon rear wings. Your customized car carries directly into Street Racer, Highway Rush, Drift King, Slow Roads, and multi-angle Race Replays.',
         ],
       },
     ],
@@ -259,7 +314,7 @@ export const SEO_SUBPAGES: SeoPageConfig[] = [
         subitems: [
           {
             h3: 'Desktop Keyboard Bindings',
-            text: 'Steer and drive with W/A/S/D or Arrow keys. Tap Space to engage the handbrake for drifts, hold Shift or N for Nitrous boost, press C to cycle 5 camera angles, and press Esc to pause.',
+            text: 'Steer and drive with W/A/S/D or Arrow keys. Tap Space to engage the handbrake for drifts, hold Shift or N for Nitrous boost, press C to cycle 5 camera angles, press K in Slow Roads to toggle Cruise Control, press T to switch sky presets, and press Esc to pause.',
           },
           {
             h3: 'Mobile & Tablet Multi-Touch Pedals',
@@ -297,14 +352,14 @@ export const SEO_SUBPAGES: SeoPageConfig[] = [
         ],
         subitems: [
           {
-            h3: 'Three Racing Experiences in One Portal',
-            text: 'Switch seamlessly between closed-circuit 3D racing in Street Racer across four unique circuits, high-speed traffic survival in Highway Rush, and 90-second touge score chaining in Drift King.',
-            linkHref: '/street-racer/',
-            linkLabel: 'Explore Street Racer',
+            h3: 'Four Driving Experiences in One Portal',
+            text: 'Switch seamlessly between closed-circuit 3D racing in Street Racer across four unique circuits, high-speed traffic survival in Highway Rush, 90-second touge score chaining in Drift King, and endless scenic driving in Nexora Slow Roads.',
+            linkHref: '/scenic-drive/',
+            linkLabel: 'Explore Nexora Slow Roads',
           },
           {
             h3: 'Browser-First Progression & Friend Challenges',
-            text: 'Unlock four cars and Stage 3 tuning upgrades with Credits earned on track, chase your own Time Trial Hologram Ghost, and share stateless Challenge Links with friends so anyone can duel your record in one click.',
+            text: 'Unlock four cars and Stage 3 tuning upgrades with Credits earned across every mode, chase your own Time Trial Hologram Ghost, and share stateless Challenge Links with friends so anyone can duel your record in one click.',
             linkHref: '/garage/',
             linkLabel: 'Open 3D Garage Guide',
           },
@@ -331,7 +386,7 @@ export const SEO_SUBPAGES: SeoPageConfig[] = [
         h2: 'How to Reach the Nexora Rush Team',
         paragraphs: [
           'Open the interactive Contact Us form on this page to send your name, reply email, topic (General Feedback, Bug Report, Advertising & Sponsorship, or Business Inquiry), and message directly to the Nexora Games team.',
-          'When reporting a technical or rendering bug, please mention your device type (phone, tablet, or laptop), browser name and version, and which game mode—Street Racer, Highway Rush, or Drift King—you were playing so we can reproduce and resolve issues quickly.',
+          'When reporting a technical or rendering bug, please mention your device type (phone, tablet, or laptop), browser name and version, and which game mode—Street Racer, Highway Rush, Drift King, or Slow Roads—you were playing so we can reproduce and resolve issues quickly.',
           'For web portal distribution, brand sponsorships, or advertising inquiries around Nexora Rush, select Advertising & Sponsorship in the topic dropdown and include your website or campaign timeline. Our team typically reviews and responds to direct messages within one to two business days.',
         ],
         subitems: [
@@ -389,7 +444,7 @@ export const SEO_SUBPAGES: SeoPageConfig[] = [
       'Review the terms of use, intellectual property rules, local save disclaimers, and free browser access guidelines for Nexora Rush.',
     h1: 'Terms of Use – Nexora Rush Browser Racing',
     intro:
-      'Nexora Rush, Nexora Street Racer, Nexora Highway Rush, and Nexora Drift King are provided free of charge for personal entertainment in compatible desktop, tablet, and mobile web browsers.',
+      'Nexora Rush, Nexora Street Racer, Nexora Highway Rush, Nexora Drift King, and Nexora Slow Roads are provided free of charge for personal entertainment in compatible desktop, tablet, and mobile web browsers.',
     sections: [
       {
         h2: 'Acceptable Use, Fair Play & Intellectual Property',
@@ -454,6 +509,7 @@ export function renderSeoPageShellHtml(page: SeoPageConfig): string {
             <a href="/street-racer/">Street Racer</a>
             <a href="/highway-rush/">Highway Rush</a>
             <a href="/drift-king/">Drift King</a>
+            <a href="/scenic-drive/">Slow Roads</a>
             <a href="/circuits/">Circuits</a>
             <a href="/garage/">3D Garage</a>
             <a href="/how-to-play/">Controls</a>
@@ -466,7 +522,11 @@ export function renderSeoPageShellHtml(page: SeoPageConfig): string {
             <h1 class="text-4xl font-bold text-white">${escapeHtml(page.h1)}</h1>
             <p class="text-base text-slate-300 leading-relaxed">${escapeHtml(page.intro)}</p>
             <p class="text-sm"><a href="/?game=${escapeHtml(
-              page.slug === 'highway-rush' || page.slug === 'drift-king' ? page.slug : 'street-racer',
+              page.slug === 'highway-rush' ||
+              page.slug === 'drift-king' ||
+              page.slug === 'scenic-drive'
+                ? page.slug
+                : 'street-racer',
             )}" class="inline-block px-4 py-2 rounded-lg bg-orange-600 text-white font-semibold">Play Now in Browser</a></p>
             <img
               src="/og-cover.jpg"

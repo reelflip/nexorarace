@@ -191,6 +191,112 @@ export const ResultsModal: React.FC<ResultsModalProps> = ({
       )}
     </div>
   ) : null;
+
+  if (result.gameTitle === 'scenic-drive') {
+    const distKm = result.distanceKm ?? 0;
+    return (
+      <div className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-[#090B10]/85 overflow-y-auto">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="results-title"
+          className="w-full max-w-lg bg-[#11151E] border border-white/15 rounded-2xl p-6 space-y-5 my-auto"
+        >
+          <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+            <div>
+              <div className="text-xs font-medium text-orange-400 capitalize">
+                Nexora Slow Roads · {result.scenicBiome ?? 'alpine'} · {result.scenicTime ?? 'golden'}
+              </div>
+              <h2 id="results-title" className="font-display font-bold text-3xl text-white mt-0.5">
+                {result.isNewBestScore ? 'New Furthest Cruise!' : 'Cruise Complete'}
+              </h2>
+            </div>
+            <div className="w-11 h-11 rounded-xl bg-orange-600/20 border border-orange-500/40 flex items-center justify-center text-orange-400 shrink-0">
+              <Award className="w-6 h-6" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="bg-[#0B0E14] border border-white/10 rounded-xl p-4">
+              <div className="flex items-center justify-between text-xs text-slate-400">
+                <span>Distance Cruised</span>
+                {result.isNewBestScore && (
+                  <span className="font-semibold text-orange-400">New Best</span>
+                )}
+              </div>
+              <div className="font-mono-tabular font-bold text-2xl text-white mt-1">
+                {distKm.toFixed(2)} km
+              </div>
+            </div>
+            <div className="bg-[#0B0E14] border border-white/10 rounded-xl p-4">
+              <div className="text-xs text-slate-400">Trip Duration</div>
+              <div className="font-mono-tabular font-bold text-2xl text-amber-400 mt-1">
+                {formatRaceTime(result.totalTimeMs)}
+              </div>
+            </div>
+          </div>
+
+          {challengeCard}
+
+          <EarningsCard earnings={result.earnings} profile={profile} />
+
+          <div className="space-y-2.5 pt-1">
+            <div className={`grid gap-2.5 ${shareUrl ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              <button
+                type="button"
+                onClick={onOpenGarage}
+                className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-sm font-semibold transition-colors cursor-pointer"
+              >
+                <Wrench className="w-4 h-4" />
+                <span>Garage</span>
+              </button>
+
+              {shareUrl && (
+                <button
+                  type="button"
+                  onClick={handleCopyChallenge}
+                  className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-300 text-sm font-semibold transition-colors cursor-pointer"
+                >
+                  {copiedChallenge ? (
+                    <>
+                      <Check className="w-4 h-4" />
+                      <span>Link Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="w-4 h-4" />
+                      <span>Challenge Friend</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={onRestart}
+                className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-semibold transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>Cruise Again</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onMainMenu}
+                className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#1A202E] hover:bg-[#232B3D] border border-white/10 text-slate-100 font-semibold transition-colors cursor-pointer"
+              >
+                <Home className="w-4 h-4" />
+                <span>Main Menu</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (result.gameTitle === 'highway-rush') {
     const score = result.score ?? 0;
     return (

@@ -143,6 +143,14 @@ export const HowToPlayModal: React.FC<ModalProps> = ({ onClose }) => {
                 <span className="font-mono-tabular font-semibold text-white">C</span>
               </div>
               <div className="bg-[#0B0E14] border border-white/10 rounded-lg px-3 py-2 flex justify-between">
+                <span className="text-slate-400">Slow Roads Cruise</span>
+                <span className="font-mono-tabular font-semibold text-emerald-400">K</span>
+              </div>
+              <div className="bg-[#0B0E14] border border-white/10 rounded-lg px-3 py-2 flex justify-between">
+                <span className="text-slate-400">Slow Roads Sky</span>
+                <span className="font-mono-tabular font-semibold text-amber-400">T</span>
+              </div>
+              <div className="bg-[#0B0E14] border border-white/10 rounded-lg px-3 py-2 flex justify-between">
                 <span className="text-slate-400">Pause / Resume</span>
                 <span className="font-mono-tabular font-semibold text-white">Esc</span>
               </div>
@@ -167,6 +175,9 @@ export const HowToPlayModal: React.FC<ModalProps> = ({ onClose }) => {
               </p>
               <p>
                 <strong className="text-slate-200">Drift King:</strong> Hold sideways slides down the Nexora Drift Touge within 90 seconds and clip glowing orange apex gates to climb multipliers and earn Garage Credits.
+              </p>
+              <p>
+                <strong className="text-slate-200">Slow Roads:</strong> Relax along endless procedural Alpine hills, Red Canyons, and Pacific Coast cliffs with live sky presets (T), Cruise Control (K), off-road exploration, and +65 CR/km distance banking.
               </p>
             </div>
           </div>
@@ -210,10 +221,10 @@ export const AboutModal: React.FC<ModalProps> = ({ onClose }) => {
             Nexora Games Arcade
           </h2>
           <p>
-            <strong>Nexora Games</strong> is an independent, browser-native 3D arcade racing portal built to load instantly with zero downloads. Powered by a shared WebGL engine, PBR GT3 visuals, and procedural audio, it brings three distinct driving challenges to desktop and mobile browsers.
+            <strong>Nexora Games</strong> is an independent, browser-native 3D arcade racing portal built to load instantly with zero downloads. Powered by a shared WebGL engine, PBR GT3 visuals, and procedural audio, it brings four distinct driving experiences to desktop and mobile browsers.
           </p>
           <p className="text-xs text-slate-400">
-            Play <strong>Nexora Street Racer</strong> (closed-loop circuits, AI racing, Time Trial, Daily Challenges &amp; Race Replays), <strong>Nexora Highway Rush</strong> (endless 4-lane expressway traffic near-miss scoring), and <strong>Nexora Drift King</strong> (90-second touge score attack with glowing apex clipping zones).
+            Play <strong>Nexora Street Racer</strong> (closed-loop circuits, AI racing, Time Trial, Daily Challenges &amp; Race Replays), <strong>Nexora Highway Rush</strong> (endless 4-lane expressway traffic near-miss scoring), <strong>Nexora Drift King</strong> (90-second touge score attack with glowing apex clipping zones), and <strong>Nexora Slow Roads</strong> (endless procedural Alpine, Canyon, and Coast scenic driving).
           </p>
         </div>
 
@@ -315,9 +326,9 @@ export const TermsModal: React.FC<ModalProps> = ({ onClose }) => {
         <div className="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
           <p>
             <strong className="text-white">Arcade Play License:</strong> Nexora Street Racer,
-            Highway Rush, and Drift King are provided free for personal, non-commercial browser
-            entertainment. All procedural 3D vehicles, track designs, branding, and UI assets are
-            the property of Nexora Games.
+            Highway Rush, Drift King, and Slow Roads are provided free for personal, non-commercial
+            browser entertainment. All procedural 3D vehicles, track designs, branding, and UI
+            assets are the property of Nexora Games.
           </p>
           <p>
             <strong className="text-white">Fair Play &amp; Availability:</strong> Save data resides

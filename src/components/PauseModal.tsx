@@ -3,6 +3,8 @@ import { Film, Home, Play, RotateCcw, Sliders } from 'lucide-react';
 
 interface PauseModalProps {
   canWatchReplay: boolean;
+  showFinishRun?: boolean;
+  onFinishRun?: () => void;
   onResume: () => void;
   onWatchReplay: () => void;
   onRestart: () => void;
@@ -12,6 +14,8 @@ interface PauseModalProps {
 
 export const PauseModal: React.FC<PauseModalProps> = ({
   canWatchReplay,
+  showFinishRun,
+  onFinishRun,
   onResume,
   onWatchReplay,
   onRestart,
@@ -42,6 +46,16 @@ export const PauseModal: React.FC<PauseModalProps> = ({
             <Play className="w-4 h-4 fill-current" />
             <span>Resume</span>
           </button>
+
+          {showFinishRun && onFinishRun && (
+            <button
+              type="button"
+              onClick={onFinishRun}
+              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-semibold transition-colors cursor-pointer"
+            >
+              <span>Finish &amp; Collect Credits</span>
+            </button>
+          )}
 
           {canWatchReplay && (
             <button

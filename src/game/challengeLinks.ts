@@ -10,7 +10,12 @@ export interface ActiveChallenge {
   challengerName: string | null;
 }
 
-const VALID_GAMES = new Set<GameTitle>(['street-racer', 'highway-rush', 'drift-king']);
+const VALID_GAMES = new Set<GameTitle>([
+  'street-racer',
+  'highway-rush',
+  'drift-king',
+  'scenic-drive',
+]);
 const VALID_TRACKS = new Set<TrackLayoutId>([
   'metro-loop',
   'harbor-sprint',
@@ -36,6 +41,20 @@ export function parseChallengeFromSearch(search: string): ActiveChallenge | null
     if (!VALID_GAMES.has(game)) return null;
 
     const challengerName = sanitizeChallengerName(params.get('by'));
+
+    if (game === 'scenic-drive') {
+      const targetMeters = Number(parts[1]);
+      if (!Number.isFinite(targetMeters) || targetMeters < 100 || targetMeters > 1_000_000) {
+        return null;
+      }
+      return {
+        gameTitle: 'scenic-drive',
+        trackLayout: 'metro-loop',
+        mode: 'free-drive',
+        targetValue: Math.round(targetMeters),
+        challengerName,
+      };
+    }
 
     if (game === 'highway-rush') {
       const targetScore = Number(parts[1]);
@@ -89,6 +108,11 @@ export function parseChallengeFromSearch(search: string): ActiveChallenge | null
 }
 
 export function buildChallengeUrl(result: RaceResult, origin: string): string | null {
+  if (result.gameTitle === 'scenic-drive') {
+    const meters = Math.round((result.distanceKm ?? 0) * 1000);
+    if (meters < 100) return null;
+    return `${origin}/?ch=scenic-drive:${meters}`;
+  }
   if (result.gameTitle === 'highway-rush') {
     const score = Math.round(result.score ?? 0);
     if (score <= 0) return null;
@@ -105,6 +129,9 @@ export function buildChallengeUrl(result: RaceResult, origin: string): string | 
 }
 
 export function formatChallengeTarget(challenge: ActiveChallenge): string {
+  if (challenge.gameTitle === 'scenic-drive') {
+    return `${(challenge.targetValue / 1000).toFixed(2)} km`;
+  }
   if (challenge.gameTitle === 'street-racer') {
     return formatRaceTime(challenge.targetValue);
   }
@@ -112,6 +139,9 @@ export function formatChallengeTarget(challenge: ActiveChallenge): string {
 }
 
 export function describeChallenge(challenge: ActiveChallenge): string {
+  if (challenge.gameTitle === 'scenic-drive') {
+    return `Slow Roads · Cruise past ${(challenge.targetValue / 1000).toFixed(2)} km`;
+  }
   if (challenge.gameTitle === 'highway-rush') {
     return `Highway Rush · Beat ${challenge.targetValue.toLocaleString()} pts`;
   }
@@ -127,6 +157,18 @@ export function evaluateChallengeOutcome(
   result: RaceResult,
 ): { matched: boolean; won: boolean; deltaText: string } | null {
   if (!challenge || challenge.gameTitle !== result.gameTitle) return null;
+
+  if (challenge.gameTitle === 'scenic-drive') {
+    const drivenMeters = Math.round((result.distanceKm ?? 0) * 1000);
+    const diffMeters = drivenMeters - challenge.targetValue;
+    const won = diffMeters >= 0;
+    const diffKm = (Math.abs(diffMeters) / 1000).toFixed(2);
+    return {
+      matched: true,
+      won,
+      deltaText: won ? `+${diffKm} km further than target` : `${diffKm} km short of target`,
+    };
+  }
 
   if (challenge.gameTitle === 'street-racer') {
     const resultTrack = result.trackLayout ?? 'metro-loop';

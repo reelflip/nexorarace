@@ -11,7 +11,15 @@ import {
   Wind,
 } from 'lucide-react';
 import { formatRaceTime } from '../game/storage';
-import { CameraPreset, GameMode, GamePhase, HudTelemetry, InputState } from '../game/types';
+import {
+  CameraPreset,
+  GameMode,
+  GamePhase,
+  HudTelemetry,
+  InputState,
+  ScenicBiome,
+  ScenicTimeOfDay,
+} from '../game/types';
 import { MobileControls } from './MobileControls';
 
 interface RaceHudProps {
@@ -29,6 +37,10 @@ interface RaceHudProps {
   onToggleSound: () => void;
   onCycleCamera: () => void;
   onTouchInput: (next: Partial<InputState>) => void;
+  onSelectScenicBiome?: (biome: ScenicBiome) => void;
+  onSelectScenicTime?: (time: ScenicTimeOfDay) => void;
+  onToggleScenicCruise?: () => void;
+  onFinishScenicDrive?: () => void;
 }
 
 function formatOrdinal(pos: number): string {
@@ -50,6 +62,10 @@ export const RaceHud: React.FC<RaceHudProps> = ({
   onToggleSound,
   onCycleCamera,
   onTouchInput,
+  onSelectScenicBiome,
+  onSelectScenicTime,
+  onToggleScenicCruise,
+  onFinishScenicDrive,
 }) => {
   const mapGeometry = useMemo(() => {
     const { points, bounds } = minimapPath;
@@ -106,6 +122,23 @@ export const RaceHud: React.FC<RaceHudProps> = ({
             <div className="mt-1 sm:mt-1.5 flex items-center justify-between gap-2 text-[10px] sm:text-[11px] text-slate-400 font-mono-tabular">
               <span>{(telemetry.distanceKm ?? 0).toFixed(2)} km</span>
               <span className="hidden min-[400px]:inline text-orange-400">{telemetry.nearMissCount ?? 0} passes</span>
+            </div>
+          </div>
+        ) : telemetry.gameTitle === 'scenic-drive' ? (
+          <div className="pointer-events-auto bg-[#0B0E14]/88 border border-white/12 rounded-xl px-2.5 py-2 sm:px-4 sm:py-3 min-w-[104px] sm:min-w-[155px]">
+            <div className="text-[10px] sm:text-[11px] font-medium text-slate-400">Cruised</div>
+            <div className="font-mono-tabular font-bold text-base sm:text-2xl text-white leading-none mt-0.5">
+              {(telemetry.distanceKm ?? 0).toFixed(2)} <span className="text-xs text-slate-400 font-normal">km</span>
+            </div>
+            <div className="mt-1 sm:mt-1.5 flex items-center justify-between gap-2 text-[10px] sm:text-[11px] font-mono-tabular">
+              <span className="capitalize text-orange-400">{telemetry.scenicBiome ?? 'alpine'}</span>
+              {telemetry.scenicOffroad ? (
+                <span className="text-amber-300 font-semibold">Off-Road</span>
+              ) : (
+                <span className="hidden min-[400px]:inline text-slate-400 capitalize">
+                  {telemetry.scenicTime ?? 'golden'}
+                </span>
+              )}
             </div>
           </div>
         ) : telemetry.gameTitle === 'drift-king' ? (
@@ -226,6 +259,61 @@ export const RaceHud: React.FC<RaceHudProps> = ({
                   <span>Oncoming · 2x</span>
                 </div>
               )}
+            </div>
+          ) : telemetry.gameTitle === 'scenic-drive' ? (
+            <div className="pointer-events-auto bg-[#0B0E14]/88 border border-white/12 rounded-xl px-2 py-1.5 sm:px-3.5 sm:py-2 flex flex-wrap items-center justify-center gap-1.5">
+              <div className="flex items-center gap-1">
+                {(['alpine', 'canyon', 'coast'] as ScenicBiome[]).map((b) => (
+                  <button
+                    key={b}
+                    type="button"
+                    onClick={() => onSelectScenicBiome?.(b)}
+                    className={`px-2 py-1 rounded-md text-[10px] sm:text-xs font-semibold capitalize transition-colors cursor-pointer ${
+                      telemetry.scenicBiome === b
+                        ? 'bg-orange-600 text-white'
+                        : 'text-slate-300 hover:bg-white/10'
+                    }`}
+                  >
+                    {b}
+                  </button>
+                ))}
+              </div>
+              <span aria-hidden="true" className="hidden sm:inline text-white/20">|</span>
+              <div className="hidden sm:flex items-center gap-1">
+                {(['day', 'golden', 'night'] as ScenicTimeOfDay[]).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => onSelectScenicTime?.(t)}
+                    className={`px-2 py-1 rounded-md text-[10px] sm:text-xs font-semibold capitalize transition-colors cursor-pointer ${
+                      telemetry.scenicTime === t
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'text-slate-300 hover:bg-white/10'
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+              <span aria-hidden="true" className="text-white/20">|</span>
+              <button
+                type="button"
+                onClick={() => onToggleScenicCruise?.()}
+                className={`px-2 py-1 rounded-md text-[10px] sm:text-xs font-semibold transition-colors cursor-pointer ${
+                  telemetry.scenicCruiseControl
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-white/10 text-slate-200 hover:bg-white/15'
+                }`}
+              >
+                Cruise
+              </button>
+              <button
+                type="button"
+                onClick={() => onFinishScenicDrive?.()}
+                className="px-2.5 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-[10px] sm:text-xs font-bold text-amber-200 transition-colors cursor-pointer"
+              >
+                Finish &amp; Bank
+              </button>
             </div>
           ) : telemetry.gameTitle === 'drift-king' ? (
             <div className="bg-[#0B0E14]/88 border border-white/12 rounded-xl px-2.5 py-1.5 sm:px-6 sm:py-2.5 min-w-[114px] sm:min-w-[175px] text-center">
@@ -411,9 +499,11 @@ export const RaceHud: React.FC<RaceHudProps> = ({
         }`}
       >
         {/* Bottom-Left: Circuit Mini-Map (Street Racer & Drift King) or Expressway Badge (Highway Rush) */}
-        {telemetry.gameTitle === 'highway-rush' ? (
+        {telemetry.gameTitle === 'highway-rush' || telemetry.gameTitle === 'scenic-drive' ? (
           <div className="bg-[#0B0E14]/85 border border-white/12 rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 text-xs space-y-1">
-            <div className="font-display font-bold text-white">4-Lane Expressway</div>
+            <div className="font-display font-bold text-white">
+              {telemetry.gameTitle === 'scenic-drive' ? 'Slow Roads Cruise' : '4-Lane Expressway'}
+            </div>
             <div className="text-slate-400 font-mono-tabular">
               Time: {formatRaceTime(telemetry.raceTimeMs)}
             </div>
@@ -462,9 +552,19 @@ export const RaceHud: React.FC<RaceHudProps> = ({
           <div className="hidden md:flex items-center gap-3 bg-[#0B0E14]/80 border border-white/10 rounded-lg px-3.5 py-1.5 text-xs text-slate-400">
             <span>WASD / Arrows: Drive</span>
             <span aria-hidden="true">·</span>
-            <span>Space: Drift</span>
-            <span aria-hidden="true">·</span>
-            <span className="text-sky-400 font-medium">Shift / N: Nitro</span>
+            {telemetry.gameTitle === 'scenic-drive' ? (
+              <>
+                <span className="text-emerald-400 font-medium">K: Cruise</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-amber-400 font-medium">T: Sky</span>
+              </>
+            ) : (
+              <>
+                <span>Space: Drift</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-sky-400 font-medium">Shift / N: Nitro</span>
+              </>
+            )}
             <span aria-hidden="true">·</span>
             <span>C: Camera</span>
             <span aria-hidden="true">·</span>

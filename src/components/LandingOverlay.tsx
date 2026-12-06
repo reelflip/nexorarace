@@ -5,12 +5,15 @@ import {
   CheckCircle2,
   ChevronRight,
   Circle,
+  Compass,
   Flame,
   Gauge,
   Lock,
+  Mountain,
   Play,
   ShieldAlert,
   Sliders,
+  Sun,
   Swords,
   Trophy,
   Wrench,
@@ -32,6 +35,8 @@ import {
   GameSettings,
   GameTitle,
   PlayerProfile,
+  ScenicBiome,
+  ScenicTimeOfDay,
   TrackLayoutId,
 } from '../game/types';
 import { NexoraLogo } from './NexoraLogo';
@@ -40,6 +45,8 @@ interface LandingOverlayProps {
   selectedGame: GameTitle;
   selectedMode: GameMode;
   selectedTrackLayout: TrackLayoutId;
+  scenicBiome: ScenicBiome;
+  scenicTime: ScenicTimeOfDay;
   activeChallenge: ActiveChallenge | null;
   settings: GameSettings;
   records: BestRecords;
@@ -51,6 +58,8 @@ interface LandingOverlayProps {
   onSelectGame: (game: GameTitle) => void;
   onSelectMode: (mode: GameMode) => void;
   onSelectTrackLayout: (layoutId: TrackLayoutId) => void;
+  onSelectScenicBiome: (biome: ScenicBiome) => void;
+  onSelectScenicTime: (time: ScenicTimeOfDay) => void;
   onSelectDifficulty: (difficulty: Difficulty) => void;
   onSelectLivery: (liveryId: string) => void;
   onStartRace: () => void;
@@ -103,6 +112,16 @@ const GAME_CATALOG: Array<{
       'Throw your GT3 sideways down the hairpin touge on a 90-second clock. Clip glowing apex gates to boost multipliers—stay off the walls.',
     cta: 'START DRIFT KING',
   },
+  {
+    id: 'scenic-drive',
+    name: 'Slow Roads',
+    shortDesc: 'Endless Scenic Cruise',
+    headline: 'NEXORA SLOW ROADS',
+    tagline: 'CRUISE THE HORIZON.',
+    description:
+      'Unwind along an endless 3D mountain highway lined with realistic pine and oak forests, rocky cut-banks, and steel valley guardrails—switch skies live or go off-road anytime.',
+    cta: 'START SCENIC CRUISE',
+  },
 ];
 
 const MODE_OPTIONS: Array<{
@@ -136,6 +155,8 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
   selectedGame,
   selectedMode,
   selectedTrackLayout,
+  scenicBiome,
+  scenicTime,
   activeChallenge,
   settings,
   records,
@@ -147,6 +168,8 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
   onSelectGame,
   onSelectMode,
   onSelectTrackLayout,
+  onSelectScenicBiome,
+  onSelectScenicTime,
   onSelectDifficulty,
   onSelectLivery,
   onStartRace,
@@ -297,8 +320,8 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
           <div className="w-full max-w-[1200px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
           {/* Left Hero & Multi-Game Launch Panel */}
           <div className="lg:col-span-7 space-y-5">
-            {/* 3-Game Switcher */}
-            <div id="game-select" className="grid grid-cols-3 gap-2 max-w-xl">
+            {/* 4-Game Switcher */}
+            <div id="game-select" className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-w-2xl">
               {GAME_CATALOG.map((g) => {
                 const active = selectedGame === g.id;
                 return (
@@ -306,7 +329,7 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
                     key={g.id}
                     type="button"
                     onClick={() => onSelectGame(g.id)}
-                    className={`text-left px-3.5 py-2.5 rounded-xl border transition-colors cursor-pointer ${
+                    className={`text-left px-3 py-2.5 rounded-xl border transition-colors cursor-pointer ${
                       active
                         ? 'bg-orange-600 border-orange-400 text-white'
                         : 'bg-[#11151E]/90 border-white/12 text-slate-300 hover:border-white/30 hover:text-white'
@@ -316,6 +339,7 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
                       {g.id === 'street-racer' && <Car className="w-3.5 h-3.5 shrink-0" />}
                       {g.id === 'highway-rush' && <Zap className="w-3.5 h-3.5 shrink-0" />}
                       {g.id === 'drift-king' && <Flame className="w-3.5 h-3.5 shrink-0" />}
+                      {g.id === 'scenic-drive' && <Compass className="w-3.5 h-3.5 shrink-0" />}
                       <span className="truncate">{g.name}</span>
                     </div>
                     <div
@@ -365,7 +389,9 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
                     ? '4-Lane Urban Expressway'
                     : selectedGame === 'drift-king'
                       ? 'Nexora Drift Touge'
-                      : activeTrackConfig.name}
+                      : selectedGame === 'scenic-drive'
+                        ? `Endless ${scenicBiome.charAt(0).toUpperCase() + scenicBiome.slice(1)} Highway`
+                        : activeTrackConfig.name}
                 </span>
               </div>
 
@@ -462,6 +488,66 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
                         </div>
                       </div>
                     </>
+                  ) : selectedGame === 'scenic-drive' ? (
+                    <div className="col-span-3 space-y-2.5">
+                      <div className="grid grid-cols-3 gap-2">
+                        {(
+                          [
+                            { id: 'alpine', label: 'Alpine Peaks', sub: 'Pine Valleys' },
+                            { id: 'canyon', label: 'Red Canyon', sub: 'Desert Mesas' },
+                            { id: 'coast', label: 'Pacific Coast', sub: 'Ocean Cliffs' },
+                          ] as Array<{ id: ScenicBiome; label: string; sub: string }>
+                        ).map((b) => {
+                          const active = scenicBiome === b.id;
+                          return (
+                            <button
+                              key={b.id}
+                              type="button"
+                              onClick={() => onSelectScenicBiome(b.id)}
+                              className={`text-left px-3 py-2.5 rounded-xl border transition-colors cursor-pointer ${
+                                active
+                                  ? 'bg-orange-600/20 border-orange-500 text-white'
+                                  : 'bg-[#11151E]/90 border-white/12 text-slate-300 hover:border-white/25 hover:text-white'
+                              }`}
+                            >
+                              <div className="flex items-center gap-1.5 font-display font-bold text-xs">
+                                <Mountain className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+                                <span className="truncate">{b.label}</span>
+                              </div>
+                              <div className="text-[11px] text-slate-400 mt-0.5 truncate">{b.sub}</div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs text-slate-400 font-medium inline-flex items-center gap-1">
+                          <Sun className="w-3.5 h-3.5 text-amber-400" />
+                          Sky:
+                        </span>
+                        <div className="inline-flex p-1 rounded-lg bg-[#11151E] border border-white/10">
+                          {(
+                            [
+                              { id: 'day', label: 'Daylight' },
+                              { id: 'golden', label: 'Golden Hour' },
+                              { id: 'night', label: 'Starry Night' },
+                            ] as Array<{ id: ScenicTimeOfDay; label: string }>
+                          ).map((t) => (
+                            <button
+                              key={t.id}
+                              type="button"
+                              onClick={() => onSelectScenicTime(t.id)}
+                              className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                                scenicTime === t.id
+                                  ? 'bg-orange-600 text-white'
+                                  : 'text-slate-400 hover:text-white'
+                              }`}
+                            >
+                              {t.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
                   ) : (
                     <>
                       <div className="bg-[#11151E]/90 border border-white/12 rounded-xl p-3">
@@ -683,6 +769,50 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
                   <div className="flex items-center justify-between bg-[#090B10]/85 border border-white/10 rounded-xl px-3.5 py-2.5">
                     <span>Chain passes within 4 seconds</span>
                     <span className="font-mono-tabular font-semibold text-amber-400">Up to 10x</span>
+                  </div>
+                </div>
+              </div>
+            ) : selectedGame === 'scenic-drive' ? (
+              <div className="bg-[#0E121B]/92 border border-orange-500/35 rounded-2xl p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-xs font-semibold text-orange-400">Slow Roads Endless Cruise</div>
+                    <div className="font-display font-bold text-lg text-white">
+                      Scenic Road Trip Logbook
+                    </div>
+                  </div>
+                  <Compass className="w-5 h-5 text-orange-400" />
+                </div>
+
+                <div className="grid grid-cols-3 gap-3 pt-2 border-t border-white/10">
+                  <div>
+                    <div className="text-xs text-slate-400">Furthest Cruise</div>
+                    <div className="font-mono-tabular font-bold text-lg text-orange-400 mt-0.5">
+                      {records.scenicBestRunKm.toFixed(2)} km
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-slate-400">Total Driven</div>
+                    <div className="font-mono-tabular font-bold text-lg text-white mt-0.5">
+                      {records.scenicTotalKm.toFixed(1)} km
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-slate-400">Trips</div>
+                    <div className="font-mono-tabular font-bold text-lg text-white mt-0.5">
+                      {records.scenicRuns}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-2 border-t border-white/10 text-xs text-slate-300">
+                  <div className="flex items-center justify-between bg-[#090B10]/85 border border-white/10 rounded-xl px-3.5 py-2.5">
+                    <span>Press K (Cruise) or T (Sky preset) anytime</span>
+                    <span className="font-mono-tabular font-semibold text-orange-400">Live Controls</span>
+                  </div>
+                  <div className="flex items-center justify-between bg-[#090B10]/85 border border-white/10 rounded-xl px-3.5 py-2.5">
+                    <span>Bank Credits anytime via top HUD bar</span>
+                    <span className="font-mono-tabular font-semibold text-amber-400">+65 CR / km</span>
                   </div>
                 </div>
               </div>
@@ -972,13 +1102,14 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
                 3D Browser Arcade Racing — Play Instantly With Zero Downloads
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed">
-                Nexora Games delivers console-grade WebGL street racing straight in your browser.
-                Switch between closed-loop city racing, high-speed traffic weaving, and mountain
-                touge drifting while earning Credits to unlock hypercars and performance parts.
+                Nexora Games delivers console-grade WebGL driving straight in your browser. Switch
+                between closed-loop city racing, high-speed traffic weaving, mountain touge
+                drifting, and endless scenic cruising while earning Credits to unlock hypercars and
+                performance parts.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
               <article className="bg-[#11151E]/90 border border-white/10 rounded-2xl p-5 space-y-2.5">
                 <h3 className="font-display font-bold text-lg text-white">
                   Nexora Street Racer
@@ -1042,6 +1173,28 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
                   className="inline-block text-xs font-semibold text-orange-400 hover:text-orange-300"
                 >
                   Launch Drift King →
+                </a>
+              </article>
+
+              <article className="bg-[#11151E]/90 border border-white/10 rounded-2xl p-5 space-y-2.5">
+                <h3 className="font-display font-bold text-lg text-white">
+                  Nexora Slow Roads
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  Drive endlessly across olive-meadow Alpine hills, rocky cut-banks, realistic pine
+                  and oak forests, Red Canyon mesas, and Pacific Coast cliffs. Swap Daylight, Golden
+                  Hour, and Starry Night skies live, toggle Cruise Control, or roam off-road.
+                </p>
+                <a
+                  href="/scenic-drive/"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onSelectGame('scenic-drive');
+                    document.getElementById('game-select')?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="inline-block text-xs font-semibold text-orange-400 hover:text-orange-300"
+                >
+                  Launch Slow Roads →
                 </a>
               </article>
             </div>
@@ -1117,11 +1270,12 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
                 <dl className="space-y-2.5 text-xs sm:text-sm">
                   <div>
                     <dt className="font-semibold text-white">
-                      Can I play Nexora Street Racer on both PC and mobile?
+                      Can I play Nexora Rush &amp; Slow Roads on both PC and mobile?
                     </dt>
                     <dd className="text-slate-300 mt-0.5">
-                      Yes. Desktop players use WASD/Arrows, Space (drift), and Shift/N (Nitrous),
-                      while phones and tablets automatically receive responsive touch pedals.
+                      Yes. Desktop players use WASD/Arrows, Space (drift), Shift/N (Nitrous), plus
+                      K (Cruise) and T (Sky) in Slow Roads, while phones and tablets automatically
+                      receive responsive touch pedals.
                     </dd>
                   </div>
                   <div>

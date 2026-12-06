@@ -1,4 +1,8 @@
-export type GameTitle = 'street-racer' | 'highway-rush' | 'drift-king';
+export type GameTitle = 'street-racer' | 'highway-rush' | 'drift-king' | 'scenic-drive';
+
+export type ScenicBiome = 'alpine' | 'canyon' | 'coast';
+
+export type ScenicTimeOfDay = 'golden' | 'day' | 'night';
 
 export type GameMode = 'circuit' | 'time-trial' | 'free-drive' | 'daily-challenge';
 
@@ -290,6 +294,11 @@ export interface HudTelemetry {
   splitDeltaSeq?: number;
   ghostActive?: boolean;
   challengeTargetText?: string | null;
+  // Scenic Slow Roads telemetry
+  scenicBiome?: ScenicBiome;
+  scenicTime?: ScenicTimeOfDay;
+  scenicCruiseControl?: boolean;
+  scenicOffroad?: boolean;
 }
 
 export interface RaceStanding {
@@ -339,6 +348,8 @@ export interface RaceResult {
   bestSingleDrift?: number;
   driftZonesHit?: number;
   driftGrade?: 'S' | 'A' | 'B' | 'C';
+  scenicBiome?: ScenicBiome;
+  scenicTime?: ScenicTimeOfDay;
 }
 
 export interface BestRecords {
@@ -354,4 +365,7 @@ export interface BestRecords {
   driftBestScore: number;
   driftBestCombo: number;
   driftRuns: number;
+  scenicBestRunKm: number;
+  scenicTotalKm: number;
+  scenicRuns: number;
 }

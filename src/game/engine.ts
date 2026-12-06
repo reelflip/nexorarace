@@ -31,9 +31,19 @@ import {
   ReplayVehicleSnapshot,
   sampleReplayAtTime,
 } from './replay';
-import { recordDriftKingRun, recordHighwayRushRun, recordRaceCompletion } from './storage';
+import {
+  recordDriftKingRun,
+  recordHighwayRushRun,
+  recordRaceCompletion,
+  recordScenicDriveRun,
+} from './storage';
 import { DriftKingSession, DriftStepOutput } from './driftKing';
 import { HighwayRushWorld, HighwayStepResult } from './highwayRush';
+import {
+  getScenicAtmosphere,
+  ScenicDriveWorld,
+  ScenicStepResult,
+} from './scenicDrive';
 import { RainWeatherSystem } from './rainWeather';
 import { createProceduralTextures, ProceduralTextureSet } from './textures';
 import { TireSmokeSystem } from './tireSmoke';
@@ -57,6 +67,8 @@ import {
   RaceStanding,
   ReplayCameraMode,
   ReplayStatus,
+  ScenicBiome,
+  ScenicTimeOfDay,
   TrackLayoutId,
 } from './types';
 
@@ -126,6 +138,7 @@ export class NexoraRaceEngine {
   private renderer!: THREE.WebGLRenderer;
   private scene!: THREE.Scene;
   private camera!: THREE.PerspectiveCamera;
+  private hemiLight!: THREE.HemisphereLight;
   private dirLight!: THREE.DirectionalLight;
   private warmFillLight!: THREE.DirectionalLight;
   private streetPointLights: THREE.PointLight[] = [];
@@ -133,6 +146,7 @@ export class NexoraRaceEngine {
   private textures!: ProceduralTextureSet;
   private circuit!: CityCircuit;
   private highwayWorld!: HighwayRushWorld;
+  private scenicWorld!: ScenicDriveWorld;
   private envRenderTarget: THREE.WebGLRenderTarget | null = null;
   private wetRoadUniforms: WetRoadUniforms = createWetRoadUniforms();
   private roadLightClock = 0;
@@ -197,6 +211,9 @@ export class NexoraRaceEngine {
   private driftSession = new DriftKingSession();
   private lastHighwayResult: HighwayStepResult | null = null;
   private lastDriftResult: DriftStepOutput | null = null;
+  private lastScenicResult: ScenicStepResult | null = null;
+  private scenicBiome: ScenicBiome = 'alpine';
+  private scenicTime: ScenicTimeOfDay = 'day';
   private highwayPlayerProxy: VehicleState = {
     id: 'player',
     name: 'You (Nexora GT3-R)',
@@ -339,11 +356,11 @@ export class NexoraRaceEngine {
 
     const width = Math.max(1, this.container.clientWidth);
     const height = Math.max(1, this.container.clientHeight);
-    this.camera = new THREE.PerspectiveCamera(60, width / height, 0.3, 950);
+    this.camera = new THREE.PerspectiveCamera(60, width / height, 0.3, 1650);
 
     // Night-City Lighting Rig: Cool Moonlit Sky Key + Warm Sodium Urban Bounce + Dynamic Road Lights
-    const hemi = new THREE.HemisphereLight(0x638cd8, 0x141925, 0.65);
-    this.scene.add(hemi);
+    this.hemiLight = new THREE.HemisphereLight(0x638cd8, 0x141925, 0.65);
+    this.scene.add(this.hemiLight);
 
     this.dirLight = new THREE.DirectionalLight(0xd2e4ff, 1.38);
     this.dirLight.position.set(80, 110, 60);
@@ -385,6 +402,10 @@ export class NexoraRaceEngine {
     this.highwayWorld = new HighwayRushWorld(this.textures, this.wetRoadUniforms);
     this.highwayWorld.group.visible = false;
     this.scene.add(this.highwayWorld.group);
+
+    this.scenicWorld = new ScenicDriveWorld(this.textures.glowHalo, maxAniso);
+    this.scenicWorld.group.visible = false;
+    this.scene.add(this.scenicWorld.group);
 
     // GPU-Instanced Swirling Tire Smoke + Night Rain Weather Systems (Zero-GC, 1 draw call each)
     const sceneFog = this.scene.fog as THREE.FogExp2;
@@ -794,14 +815,186 @@ export class NexoraRaceEngine {
     this.camera.lookAt(this.camTarget);
   }
 
+  private applyAtmosphereTheme(): void {
+    if (!this.scene) return;
+    if (this.activeGameTitle === 'scenic-drive') {
+      const atmo = getScenicAtmosphere(this.scenicBiome, this.scenicTime);
+      (this.scene.background as THREE.Color).setHex(atmo.skyHorizonHex);
+      if (this.scene.fog instanceof THREE.FogExp2) {
+        this.scene.fog.color.setHex(atmo.fogHex);
+        this.scene.fog.density = atmo.fogDensity;
+      }
+      this.hemiLight.color.setHex(atmo.hemiSkyHex);
+      this.hemiLight.groundColor.setHex(atmo.hemiGroundHex);
+      this.hemiLight.intensity = atmo.hemiIntensity;
+      this.dirLight.color.setHex(atmo.dirLightHex);
+      this.dirLight.intensity = atmo.dirLightIntensity;
+      const sd = 82;
+      this.dirLight.shadow.camera.left = -sd;
+      this.dirLight.shadow.camera.right = sd;
+      this.dirLight.shadow.camera.top = sd;
+      this.dirLight.shadow.camera.bottom = -sd;
+      this.dirLight.shadow.camera.far = 320;
+      this.dirLight.shadow.camera.updateProjectionMatrix();
+      this.warmFillLight.color.setHex(atmo.fillLightHex);
+      this.warmFillLight.intensity = atmo.fillLightIntensity;
+      this.carTailPointLight.intensity = atmo.headlightsOn ? 2.8 : 0.4;
+      this.streetPointLights.forEach((sl) => {
+        sl.intensity = 0;
+      });
+      return;
+    }
+
+    (this.scene.background as THREE.Color).setHex(0x050811);
+    if (this.scene.fog instanceof THREE.FogExp2) {
+      this.scene.fog.color.setHex(0x0b1222);
+      this.scene.fog.density = 0.0024;
+    }
+    this.hemiLight.color.setHex(0x638cd8);
+    this.hemiLight.groundColor.setHex(0x141925);
+    this.hemiLight.intensity = 0.65;
+    this.dirLight.color.setHex(0xd2e4ff);
+    this.dirLight.intensity = 1.38;
+    const d = 55;
+    this.dirLight.shadow.camera.left = -d;
+    this.dirLight.shadow.camera.right = d;
+    this.dirLight.shadow.camera.top = d;
+    this.dirLight.shadow.camera.bottom = -d;
+    this.dirLight.shadow.camera.far = 260;
+    this.dirLight.shadow.camera.updateProjectionMatrix();
+    this.warmFillLight.color.setHex(0xffac59);
+    this.warmFillLight.intensity = 0.88;
+    this.carTailPointLight.intensity = 3.0;
+    this.streetPointLights.forEach((sl) => {
+      sl.intensity = 26;
+    });
+  }
+
+  private syncScenicProxy(): void {
+    const s = this.scenicWorld;
+    const p = this.highwayPlayerProxy;
+    p.x = s.playerX;
+    p.y = s.playerY + 0.02;
+    p.z = s.playerZ;
+    p.heading = s.playerHeading;
+    p.vx = Math.sin(s.playerHeading) * s.playerSpeed;
+    p.vz = Math.cos(s.playerHeading) * s.playerSpeed;
+    p.speed = s.playerSpeed;
+    p.steerVisual = s.steerVisual;
+    p.wheelSpinAngle = s.wheelSpinAngle;
+    p.chassisPitch = s.chassisPitch;
+    p.chassisRoll = s.chassisRoll;
+    p.chassisHeave = s.chassisHeave;
+    p.roadPitch = s.roadPitch;
+    p.wheelTravel[0] = s.wheelTravel[0];
+    p.wheelTravel[1] = s.wheelTravel[1];
+    p.wheelTravel[2] = s.wheelTravel[2];
+    p.wheelTravel[3] = s.wheelTravel[3];
+    p.drifting = s.drifting;
+    p.braking = s.braking;
+    p.nitroActive = s.nitroActive;
+  }
+
+  private spawnScenicPlayerCar(): void {
+    this.clearActors();
+    const livery = CAR_LIVERIES.find((l) => l.id === this.settings.liveryId) ?? CAR_LIVERIES[0];
+    const underglowHex =
+      UNDERGLOW_OPTIONS.find((u) => u.id === this.profile.underglowId)?.hex ?? null;
+    this.highwayPlayerProxy.color = livery.bodyHex;
+    this.highwayPlayerProxy.name = `You (${this.carSpecs.carName})`;
+    this.syncScenicProxy();
+
+    const showBeams = this.scenicTime === 'night';
+    const playerMesh = createSportsCarMesh({
+      bodyColor: livery.bodyHex,
+      accentColor: livery.accentHex,
+      rimColor: livery.rimHex,
+      carNumber: '07',
+      carId: this.profile.selectedCarId,
+      wingStyle: this.profile.wingStyle,
+      underglowHex,
+      contactShadowTexture: this.textures.contactShadow,
+      carbonTexture: this.textures.carbonFiber,
+      tireTexture: this.textures.tireTread,
+      brakeRotorTexture: this.textures.brakeRotor,
+      grilleTexture: this.textures.grilleMesh,
+      headlightBeamTexture: this.textures.headlightBeam,
+      glowHaloTexture: this.textures.glowHalo,
+      showHeadlightBeams: showBeams,
+    });
+    this.syncCarTransform(this.highwayPlayerProxy, playerMesh);
+    this.scene.add(playerMesh.root);
+    this.actors.push({ state: this.highwayPlayerProxy, mesh: playerMesh });
+
+    const fwdX = Math.sin(this.highwayPlayerProxy.heading);
+    const fwdZ = Math.cos(this.highwayPlayerProxy.heading);
+    this.camPos.set(
+      this.highwayPlayerProxy.x - fwdX * 8.5,
+      this.highwayPlayerProxy.y + 3.4,
+      this.highwayPlayerProxy.z - fwdZ * 8.5,
+    );
+    this.camTarget.set(
+      this.highwayPlayerProxy.x + fwdX * 7.5,
+      this.highwayPlayerProxy.y + 1.25,
+      this.highwayPlayerProxy.z + fwdZ * 7.5,
+    );
+    this.camera.position.copy(this.camPos);
+    this.camera.lookAt(this.camTarget);
+  }
+
+  public setScenicEnvironment(biome: ScenicBiome, timeOfDay: ScenicTimeOfDay): void {
+    const timeChanged = this.scenicTime !== timeOfDay;
+    this.scenicBiome = biome;
+    this.scenicTime = timeOfDay;
+    this.scenicWorld?.setBiomeAndTime(biome, timeOfDay);
+    if (this.activeGameTitle === 'scenic-drive') {
+      this.applyAtmosphereTheme();
+      if (timeChanged) {
+        this.spawnScenicPlayerCar();
+      }
+      if (this.phase === 'racing') {
+        const kmh = Math.abs(this.highwayPlayerProxy.speed) * 3.6;
+        this.emitHud(kmh, this.computeGearAndRpm(this.highwayPlayerProxy.speed), false);
+      }
+    }
+  }
+
+  public toggleScenicCruise(): boolean {
+    if (!this.scenicWorld || this.activeGameTitle !== 'scenic-drive') return false;
+    this.scenicWorld.cruiseControl = !this.scenicWorld.cruiseControl;
+    this.bannerText = this.scenicWorld.cruiseControl ? 'CRUISE CONTROL ON' : 'CRUISE CONTROL OFF';
+    this.bannerTimer = 1.6;
+    if (this.phase === 'racing') {
+      const kmh = Math.abs(this.highwayPlayerProxy.speed) * 3.6;
+      this.emitHud(kmh, this.computeGearAndRpm(this.highwayPlayerProxy.speed), false);
+    }
+    return this.scenicWorld.cruiseControl;
+  }
+
   public setGameTitle(title: GameTitle, layoutId?: TrackLayoutId): void {
     if (!this.scene || !this.textures) return;
     this.activeGameTitle = title;
+
+    if (title === 'scenic-drive') {
+      this.circuit.group.visible = false;
+      this.highwayWorld.group.visible = false;
+      this.scenicWorld.group.visible = true;
+      this.scenicWorld.setBiomeAndTime(this.scenicBiome, this.scenicTime);
+      this.scenicWorld.reset(false);
+      this.applyAtmosphereTheme();
+      if (this.phase === 'menu') {
+        this.spawnScenicPlayerCar();
+      }
+      return;
+    }
+
+    this.scenicWorld.group.visible = false;
 
     if (title === 'highway-rush') {
       this.circuit.group.visible = false;
       this.highwayWorld.group.visible = true;
       this.highwayWorld.reset(false);
+      this.applyAtmosphereTheme();
       if (this.phase === 'menu') {
         this.spawnHighwayPlayerCar();
       }
@@ -810,6 +1003,7 @@ export class NexoraRaceEngine {
 
     this.highwayWorld.group.visible = false;
     this.circuit.group.visible = true;
+    this.applyAtmosphereTheme();
 
     const targetLayout: TrackLayoutId =
       title === 'drift-king' ? 'drift-touge' : layoutId ?? 'metro-loop';
@@ -829,9 +1023,14 @@ export class NexoraRaceEngine {
       this.circuit.dispose();
     }
     this.circuit = createCityCircuit(this.textures, layoutId, this.wetRoadUniforms);
-    this.circuit.group.visible = this.activeGameTitle !== 'highway-rush';
+    this.circuit.group.visible =
+      this.activeGameTitle !== 'highway-rush' && this.activeGameTitle !== 'scenic-drive';
     this.scene.add(this.circuit.group);
-    if (this.phase === 'menu' && this.activeGameTitle !== 'highway-rush') {
+    if (
+      this.phase === 'menu' &&
+      this.activeGameTitle !== 'highway-rush' &&
+      this.activeGameTitle !== 'scenic-drive'
+    ) {
       this.spawnCars(
         this.activeGameTitle === 'drift-king' ? 'time-trial' : 'circuit',
         this.settings.difficulty,
@@ -912,10 +1111,47 @@ export class NexoraRaceEngine {
     });
     this.hideSpeedStreaks();
 
+    if (gameTitle === 'scenic-drive') {
+      this.circuit.group.visible = false;
+      this.highwayWorld.group.visible = false;
+      this.scenicWorld.group.visible = true;
+      this.scenicWorld.setBiomeAndTime(this.scenicBiome, this.scenicTime);
+      this.scenicWorld.reset(true, this.carSpecs.nitroCapacity);
+      this.applyAtmosphereTheme();
+      this.spawnScenicPlayerCar();
+      this.dailyDateKey = '';
+      this.dailyTasks = [];
+      this.dailySessionNewlyCleared.clear();
+      this.lastScenicResult = {
+        distanceKm: 0,
+        speedMs: 0,
+        offroad: false,
+        cruiseControl: false,
+        biome: this.scenicBiome,
+        timeOfDay: this.scenicTime,
+        eventBanner: null,
+        skidIntensity: 0,
+        smokeIntensity: 0,
+        nitroRatio: 1,
+        nitroActive: false,
+        collisionImpact: 0,
+      };
+      this.phase = 'racing';
+      this.countdownRemaining = 0;
+      this.bannerText = 'SLOW ROADS — ENJOY THE SCENIC CRUISE';
+      this.bannerTimer = 2.4;
+      this.callbacks.onPhaseChange('racing');
+      this.emitHud();
+      return;
+    }
+
+    this.scenicWorld.group.visible = false;
+
     if (gameTitle === 'highway-rush') {
       this.circuit.group.visible = false;
       this.highwayWorld.group.visible = true;
       this.highwayWorld.reset(true, this.carSpecs.nitroCapacity);
+      this.applyAtmosphereTheme();
       this.spawnHighwayPlayerCar();
       this.dailyDateKey = '';
       this.dailyTasks = [];
@@ -948,6 +1184,7 @@ export class NexoraRaceEngine {
 
     this.highwayWorld.group.visible = false;
     this.circuit.group.visible = true;
+    this.applyAtmosphereTheme();
 
     if (gameTitle === 'drift-king') {
       this.setTrackLayout('drift-touge');
@@ -1051,13 +1288,17 @@ export class NexoraRaceEngine {
     });
     this.audio.setDrivingState(false, 0, false, 0);
 
-    if (this.activeGameTitle === 'highway-rush') {
+    if (this.activeGameTitle === 'scenic-drive') {
+      this.setGameTitle('scenic-drive');
+    } else if (this.activeGameTitle === 'highway-rush') {
       this.setGameTitle('highway-rush');
     } else if (this.activeGameTitle === 'drift-king') {
       this.setGameTitle('drift-king', 'drift-touge');
     } else {
+      this.scenicWorld.group.visible = false;
       this.highwayWorld.group.visible = false;
       this.circuit.group.visible = true;
+      this.applyAtmosphereTheme();
       if (layoutId && layoutId !== this.currentLayoutId) {
         this.setTrackLayout(layoutId);
       } else {
@@ -1371,6 +1612,13 @@ export class NexoraRaceEngine {
       focus.y + height,
       focus.z + Math.cos(worldAngle) * horizDist,
     );
+    if (this.activeGameTitle === 'scenic-drive') {
+      const minFloor =
+        this.scenicWorld.getSurfaceHeightAt(this.desiredCamPos.x, this.desiredCamPos.z) + 0.85;
+      if (this.desiredCamPos.y < minFloor) {
+        this.desiredCamPos.y = minFloor;
+      }
+    }
     // Aim slightly below chassis center so the car projects into the upper 3D turntable stage above the dock
     this.desiredCamTarget.set(focus.x, focus.y - 0.32, focus.z);
 
@@ -1432,6 +1680,47 @@ export class NexoraRaceEngine {
 
     if (this.phase === 'menu') {
       this.attractAngle += dt * 0.22;
+
+      if (this.activeGameTitle === 'scenic-drive') {
+        const aiIn = this.scenicWorld.computeAttractInput();
+        this.scenicWorld.step(aiIn, dt, false, this.carSpecs);
+        this.syncScenicProxy();
+        this.rainWeather?.setTargetIntensity(0, dt);
+        this.rainWeather?.update(dt, this.highwayPlayerProxy.x, this.highwayPlayerProxy.y, this.highwayPlayerProxy.z, 0, 0, 0);
+        this.tireSmoke.update(dt);
+        const hero = this.actors[0];
+        if (hero) {
+          this.syncCarTransform(this.highwayPlayerProxy, hero.mesh);
+          const fwdX = Math.sin(this.highwayPlayerProxy.heading);
+          const fwdZ = Math.cos(this.highwayPlayerProxy.heading);
+          const rightX = Math.cos(this.highwayPlayerProxy.heading);
+          const rightZ = -Math.sin(this.highwayPlayerProxy.heading);
+          const sway = Math.sin(this.attractAngle * 0.55) * 4.4;
+          const camX = this.highwayPlayerProxy.x - fwdX * 9.2 + rightX * sway;
+          const camZ = this.highwayPlayerProxy.z - fwdZ * 9.2 + rightZ * sway;
+          const minCamY = this.scenicWorld.getSurfaceHeightAt(camX, camZ) + 2.25;
+          this.desiredCamPos.set(
+            camX,
+            Math.max(this.highwayPlayerProxy.y + 3.45, minCamY),
+            camZ,
+          );
+          this.desiredCamTarget.set(
+            this.highwayPlayerProxy.x + fwdX * 9,
+            this.highwayPlayerProxy.y + 1.25,
+            this.highwayPlayerProxy.z + fwdZ * 9,
+          );
+          this.camPos.lerp(this.desiredCamPos, Math.min(1, dt * 4));
+          this.camTarget.lerp(this.desiredCamTarget, Math.min(1, dt * 6));
+          this.camera.position.copy(this.camPos);
+          this.camera.lookAt(this.camTarget);
+          this.updateSunShadowFocus(
+            this.highwayPlayerProxy.x,
+            this.highwayPlayerProxy.y,
+            this.highwayPlayerProxy.z,
+          );
+        }
+        return;
+      }
 
       if (this.activeGameTitle === 'highway-rush') {
         const aiIn = this.highwayWorld.computeAttractInput();
@@ -1576,6 +1865,12 @@ export class NexoraRaceEngine {
           false,
         );
       }
+      return;
+    }
+
+    // Slow Roads Scenic Cruise Loop
+    if (this.activeGameTitle === 'scenic-drive') {
+      this.updateScenicDriveFrame(dt);
       return;
     }
 
@@ -2027,6 +2322,147 @@ export class NexoraRaceEngine {
       this.hudEmitAccum = 0;
       this.emitHud(speedKmh, gearInfo, false);
     }
+  }
+
+  private updateScenicDriveFrame(dt: number): void {
+    if (this.phase === 'racing') {
+      this.raceElapsedMs += dt * 1000;
+    }
+
+    if (this.bannerTimer > 0) {
+      this.bannerTimer -= dt;
+      if (this.bannerTimer <= 0) {
+        this.bannerText = null;
+      }
+    }
+
+    if (this.phase === 'racing') {
+      const sRes = this.scenicWorld.step(this.input, dt, true, this.carSpecs);
+      this.lastScenicResult = sRes;
+      this.syncScenicProxy();
+
+      const hero = this.actors[0];
+      if (hero) {
+        this.syncCarTransform(this.highwayPlayerProxy, hero.mesh);
+        if (sRes.smokeIntensity > 0.14) {
+          this.emitTireSmoke(this.highwayPlayerProxy, sRes.smokeIntensity, 0, dt, true);
+        }
+        if (this.highwayPlayerProxy.drifting && Math.abs(this.highwayPlayerProxy.speed) > 10) {
+          this.spawnSkidMark(this.highwayPlayerProxy);
+        }
+      }
+
+      if (sRes.collisionImpact > 0.12) {
+        this.audio.playCollision(sRes.collisionImpact);
+        this.addCameraTrauma(sRes.collisionImpact * 0.72);
+        this.spawnCollisionSparks(this.highwayPlayerProxy, sRes.collisionImpact);
+      }
+
+      if (sRes.eventBanner) {
+        this.bannerText = sRes.eventBanner;
+        this.bannerTimer = 2.0;
+        this.audio.playLapChime(false);
+      }
+    }
+
+    const nitroNow = this.phase === 'racing' && (this.lastScenicResult?.nitroActive ?? false);
+    this.rainWeather?.setTargetIntensity(0, dt);
+    this.rainWeather?.update(
+      dt,
+      this.highwayPlayerProxy.x,
+      this.highwayPlayerProxy.y,
+      this.highwayPlayerProxy.z,
+      0,
+      0,
+      0,
+    );
+    this.tireSmoke.update(dt);
+    this.updateSparkParticles(dt);
+    this.updateChaseCamera(this.highwayPlayerProxy, dt);
+    this.updateSpeedStreaks(
+      this.phase === 'racing' ? this.highwayPlayerProxy.speed : 0,
+      dt,
+      nitroNow,
+    );
+    this.updateSunShadowFocus(
+      this.highwayPlayerProxy.x,
+      this.highwayPlayerProxy.y,
+      this.highwayPlayerProxy.z,
+    );
+
+    const speedKmh = Math.abs(this.highwayPlayerProxy.speed) * 3.6;
+    const gearInfo = this.computeGearAndRpm(this.highwayPlayerProxy.speed);
+    this.updateAudioWithEvents(
+      this.phase === 'racing',
+      this.highwayPlayerProxy.speed,
+      gearInfo,
+      this.input.accelerate || nitroNow || (this.lastScenicResult?.cruiseControl ?? false),
+      this.lastScenicResult?.skidIntensity ?? 0,
+      nitroNow,
+    );
+
+    this.hudEmitAccum += dt;
+    if (this.hudEmitAccum >= 0.032) {
+      this.hudEmitAccum = 0;
+      this.emitHud(speedKmh, gearInfo, false);
+    }
+  }
+
+  public finishScenicDrive(): void {
+    if (this.activeGameTitle !== 'scenic-drive') return;
+    const distanceKm = Number((this.lastScenicResult?.distanceKm ?? 0).toFixed(2));
+    this.phase = 'finished';
+    this.clearInputs();
+    this.hideSpeedStreaks();
+    this.audio.setDrivingState(false, 0, false, 0);
+
+    const saved = recordScenicDriveRun(distanceKm);
+    const { profile, earnings } = awardRunProgression({
+      gameTitle: 'scenic-drive',
+      mode: 'free-drive',
+      difficulty: this.difficulty,
+      position: 1,
+      isNewBestRace: false,
+      isNewBestLap: false,
+      isNewBestScore: saved.isNewBestDistance,
+      score: Math.round(distanceKm * 1000),
+      distanceKm,
+      nearMissCount: 0,
+      perfectLaunch: false,
+      nitroActivationsInRun: this.nitroTriggersInRun,
+      slipstreamPassesInRun: 0,
+      dailyTasksClearedInRun: 0,
+      allDailyTasksCleared: false,
+    });
+    this.profile = profile;
+    this.carSpecs = getEffectiveCarSpecs(profile);
+
+    const result: RaceResult = {
+      gameTitle: 'scenic-drive',
+      mode: 'free-drive',
+      difficulty: this.difficulty,
+      totalTimeMs: this.raceElapsedMs,
+      lapTimesMs: [],
+      bestLapMs: null,
+      previousBestRaceMs: null,
+      previousBestLapMs: null,
+      isNewBestRace: false,
+      isNewBestLap: false,
+      position: 1,
+      totalRacers: 1,
+      standings: [],
+      hasReplay: false,
+      earnings,
+      score: Math.round(distanceKm * 1000),
+      previousBestScore: Math.round(saved.previousBestDistanceKm * 1000),
+      isNewBestScore: saved.isNewBestDistance,
+      distanceKm,
+      scenicBiome: this.scenicBiome,
+      scenicTime: this.scenicTime,
+    };
+
+    this.callbacks.onPhaseChange('finished');
+    this.callbacks.onRaceFinished(result);
   }
 
   private finishHighwayRush(res: HighwayStepResult): void {
@@ -2484,6 +2920,15 @@ export class NexoraRaceEngine {
       if (Math.abs(this.desiredCamPos.x) > maxCamX) {
         this.desiredCamPos.x = Math.sign(this.desiredCamPos.x) * maxCamX;
       }
+    } else if (this.activeGameTitle === 'scenic-drive') {
+      const minCamY =
+        Math.max(
+          this.scenicWorld.getSurfaceHeightAt(this.desiredCamPos.x, this.desiredCamPos.z),
+          this.scenicWorld.getRoadHeight(this.desiredCamPos.z),
+        ) + 2.15;
+      if (this.desiredCamPos.y < minCamY) {
+        this.desiredCamPos.y = minCamY;
+      }
     } else if (this.circuit) {
       const camProj = this.circuit.getClosestSample(
         this.desiredCamPos.x,
@@ -2541,7 +2986,11 @@ export class NexoraRaceEngine {
 
   private updateSunShadowFocus(x: number, y: number, z: number): void {
     if (!this.dirLight || !this.dirLight.castShadow) return;
-    this.dirLight.position.set(x + 48, y + 75, z + 38);
+    if (this.activeGameTitle === 'scenic-drive') {
+      this.dirLight.position.set(x + 36, y + 58, z + 82);
+    } else {
+      this.dirLight.position.set(x + 48, y + 75, z + 38);
+    }
     this.dirLight.target.position.set(x, y, z);
     this.dirLight.target.updateMatrixWorld();
   }
@@ -2731,6 +3180,39 @@ export class NexoraRaceEngine {
   ): void {
     const player = this.actors.find((a) => a.state.isPlayer);
     if (!player) return;
+
+    if (this.activeGameTitle === 'scenic-drive') {
+      const sr = this.lastScenicResult;
+      this.callbacks.onTelemetry({
+        gameTitle: 'scenic-drive',
+        speedKmh: Math.round(speedKmh),
+        rpmRatio: gearInfo.rpmRatio,
+        gear: gearInfo.gear,
+        lap: 1,
+        totalLaps: 0,
+        checkpointIndex: 0,
+        totalCheckpoints: 0,
+        raceTimeMs: this.raceElapsedMs,
+        currentLapTimeMs: this.raceElapsedMs,
+        bestLapTimeMs: null,
+        position: 1,
+        totalRacers: 1,
+        countdownValue: 0,
+        wrongWay: false,
+        drifting: this.highwayPlayerProxy.drifting,
+        bannerText: this.bannerText,
+        markers: [],
+        distanceKm: sr?.distanceKm ?? 0,
+        nitroRatio: sr?.nitroRatio ?? 1,
+        nitroActive: sr?.nitroActive ?? false,
+        slipstreamActive: false,
+        scenicBiome: this.scenicBiome,
+        scenicTime: this.scenicTime,
+        scenicCruiseControl: sr?.cruiseControl ?? this.scenicWorld?.cruiseControl ?? false,
+        scenicOffroad: sr?.offroad ?? false,
+      });
+      return;
+    }
 
     if (this.activeGameTitle === 'highway-rush') {
       const hr = this.lastHighwayResult;
@@ -3085,6 +3567,7 @@ export class NexoraRaceEngine {
     this.clearGhostMesh();
     this.circuit?.dispose();
     this.highwayWorld?.dispose();
+    this.scenicWorld?.dispose();
     this.textures?.dispose();
     this.tireSmoke?.dispose();
     this.rainWeather?.dispose();

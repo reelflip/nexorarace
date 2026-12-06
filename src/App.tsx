@@ -41,6 +41,8 @@ import {
   RaceResult,
   ReplayCameraMode,
   ReplayStatus,
+  ScenicBiome,
+  ScenicTimeOfDay,
   TrackLayoutId,
 } from './game/types';
 
@@ -72,7 +74,7 @@ const SEO_BY_GAME: Record<GameTitle, { title: string; description: string }> = {
   'street-racer': {
     title: 'Nexora Rush – Free 3D Browser Street Racing Game',
     description:
-      'Play Nexora Rush free in your browser. Race 3D city circuits, weave traffic in Highway Rush, and slide mountain hairpins in Drift King with zero downloads.',
+      'Play Nexora Rush free in your browser. Race 3D city circuits, weave traffic in Highway Rush, slide Drift King touge hairpins, and cruise endless 3D Slow Roads.',
   },
   'highway-rush': {
     title: 'Nexora Highway Rush – Free 3D Traffic Weaving Game',
@@ -83,6 +85,11 @@ const SEO_BY_GAME: Record<GameTitle, { title: string; description: string }> = {
     title: 'Nexora Drift King – Free 3D Touge Drift Game',
     description:
       'Slide a 3D GT3 machine down neon mountain hairpins in Nexora Drift King. Clip glowing apex gates in a 90-second drift attack free in your browser.',
+  },
+  'scenic-drive': {
+    title: 'Nexora Slow Roads – Endless 3D Scenic Driving Game',
+    description:
+      'Drive endless 3D mountain hills, pine and oak valleys, Red Canyon mesas, and Pacific Coast cliffs in Nexora Slow Roads with live sky presets and Cruise Control.',
   },
 };
 
@@ -113,11 +120,21 @@ function getInitialGameFromUrl(): GameTitle {
   const ch = getInitialChallengeFromUrl();
   if (ch) return ch.gameTitle;
   const slug = getNormalizedPathSlug();
-  if (slug === 'highway-rush' || slug === 'drift-king' || slug === 'street-racer') {
+  if (
+    slug === 'highway-rush' ||
+    slug === 'drift-king' ||
+    slug === 'street-racer' ||
+    slug === 'scenic-drive'
+  ) {
     return slug;
   }
   const param = new URLSearchParams(window.location.search).get('game');
-  if (param === 'highway-rush' || param === 'drift-king' || param === 'street-racer') {
+  if (
+    param === 'highway-rush' ||
+    param === 'drift-king' ||
+    param === 'street-racer' ||
+    param === 'scenic-drive'
+  ) {
     return param;
   }
   return 'street-racer';
@@ -209,6 +226,8 @@ export default function App() {
   const [selectedTrackLayout, setSelectedTrackLayout] = useState<TrackLayoutId>(() =>
     getInitialTrackFromUrl(),
   );
+  const [scenicBiome, setScenicBiome] = useState<ScenicBiome>('alpine');
+  const [scenicTime, setScenicTime] = useState<ScenicTimeOfDay>('day');
   const [phase, setPhase] = useState<GamePhase>('menu');
   const [telemetry, setTelemetry] = useState<HudTelemetry>(INITIAL_TELEMETRY);
   const [raceResult, setRaceResult] = useState<RaceResult | null>(null);
@@ -607,6 +626,29 @@ export default function App() {
           handleCycleCamera();
           return;
         }
+        if (selectedGame === 'scenic-drive' && activeModal === 'none' && !e.repeat) {
+          if (e.code === 'KeyK') {
+            audioRef.current?.playUiClick();
+            engineRef.current?.toggleScenicCruise();
+            return;
+          }
+          if (e.code === 'KeyB') {
+            audioRef.current?.playUiClick();
+            const order: ScenicBiome[] = ['alpine', 'canyon', 'coast'];
+            const nextB = order[(order.indexOf(scenicBiome) + 1) % order.length];
+            setScenicBiome(nextB);
+            engineRef.current?.setScenicEnvironment(nextB, scenicTime);
+            return;
+          }
+          if (e.code === 'KeyT') {
+            audioRef.current?.playUiClick();
+            const order: ScenicTimeOfDay[] = ['golden', 'day', 'night'];
+            const nextT = order[(order.indexOf(scenicTime) + 1) % order.length];
+            setScenicTime(nextT);
+            engineRef.current?.setScenicEnvironment(scenicBiome, nextT);
+            return;
+          }
+        }
         if (
           e.code === 'ArrowUp' ||
           e.code === 'ArrowDown' ||
@@ -650,7 +692,7 @@ export default function App() {
       window.removeEventListener('blur', onBlur);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [phase, activeModal, replayStatus, handleCycleCamera]);
+  }, [phase, activeModal, replayStatus, handleCycleCamera, selectedGame, scenicBiome, scenicTime]);
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#090B10]">
@@ -663,6 +705,8 @@ export default function App() {
           selectedGame={selectedGame}
           selectedMode={selectedMode}
           selectedTrackLayout={selectedTrackLayout}
+          scenicBiome={scenicBiome}
+          scenicTime={scenicTime}
           activeChallenge={activeChallenge}
           settings={settings}
           records={records}
@@ -706,6 +750,16 @@ export default function App() {
               engineRef.current.setTrackLayout(layoutId);
               setMinimapPath(engineRef.current.getMinimapInfo());
             }
+          }}
+          onSelectScenicBiome={(biome: ScenicBiome) => {
+            audioRef.current?.playUiClick();
+            setScenicBiome(biome);
+            engineRef.current?.setScenicEnvironment(biome, scenicTime);
+          }}
+          onSelectScenicTime={(time: ScenicTimeOfDay) => {
+            audioRef.current?.playUiClick();
+            setScenicTime(time);
+            engineRef.current?.setScenicEnvironment(scenicBiome, time);
           }}
           onSelectDifficulty={(diff: Difficulty) => {
             audioRef.current?.playUiClick();
@@ -774,6 +828,24 @@ export default function App() {
           onToggleSound={handleToggleSound}
           onCycleCamera={handleCycleCamera}
           onTouchInput={handleTouchInput}
+          onSelectScenicBiome={(b) => {
+            audioRef.current?.playUiClick();
+            setScenicBiome(b);
+            engineRef.current?.setScenicEnvironment(b, scenicTime);
+          }}
+          onSelectScenicTime={(t) => {
+            audioRef.current?.playUiClick();
+            setScenicTime(t);
+            engineRef.current?.setScenicEnvironment(scenicBiome, t);
+          }}
+          onToggleScenicCruise={() => {
+            audioRef.current?.playUiClick();
+            engineRef.current?.toggleScenicCruise();
+          }}
+          onFinishScenicDrive={() => {
+            audioRef.current?.playUiClick();
+            engineRef.current?.finishScenicDrive();
+          }}
         />
       )}
 
@@ -796,6 +868,11 @@ export default function App() {
       {phase === 'paused' && activeModal === 'none' && (
         <PauseModal
           canWatchReplay={engineRef.current?.canWatchReplay() ?? false}
+          showFinishRun={selectedGame === 'scenic-drive'}
+          onFinishRun={() => {
+            audioRef.current?.playUiClick();
+            engineRef.current?.finishScenicDrive();
+          }}
           onResume={handleResume}
           onWatchReplay={() => handleWatchReplay('paused')}
           onRestart={handleStartRace}

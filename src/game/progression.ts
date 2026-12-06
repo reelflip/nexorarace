@@ -276,6 +276,21 @@ export function awardRunProgression(input: AwardRunInput): {
       xpEarned += 75;
       breakdown.push({ label: 'New High Score', credits: 150 });
     }
+  } else if (input.gameTitle === 'scenic-drive') {
+    const baseCruise = input.distanceKm >= 0.1 ? 65 : 25;
+    const distCredits = Math.min(950, Math.round(input.distanceKm * 65));
+    creditsEarned += baseCruise + distCredits;
+    xpEarned += Math.max(40, Math.round((baseCruise + distCredits) * 0.7));
+    breakdown.push({
+      label: `Scenic Cruise (${input.distanceKm.toFixed(2)} km)`,
+      credits: baseCruise + distCredits,
+    });
+
+    if (input.isNewBestScore) {
+      creditsEarned += 110;
+      xpEarned += 60;
+      breakdown.push({ label: 'New Furthest Cruise', credits: 110 });
+    }
   } else {
     const driftPay = Math.max(90, Math.min(850, Math.round(input.score / 32)));
     creditsEarned += driftPay;

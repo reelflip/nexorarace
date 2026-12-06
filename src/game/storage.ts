@@ -26,6 +26,9 @@ export const DEFAULT_RECORDS: BestRecords = {
   driftBestScore: 0,
   driftBestCombo: 0,
   driftRuns: 0,
+  scenicBestRunKm: 0,
+  scenicTotalKm: 0,
+  scenicRuns: 0,
 };
 
 export function loadSettings(): GameSettings {
@@ -182,6 +185,29 @@ export function recordDriftKingRun(
     // Ignore storage errors
   }
   return { records: updated, previousBestScore, isNewBestScore };
+}
+
+export function recordScenicDriveRun(distanceKm: number): {
+  records: BestRecords;
+  previousBestDistanceKm: number;
+  isNewBestDistance: boolean;
+} {
+  const current = loadRecords();
+  const roundedKm = Number(Math.max(0, distanceKm).toFixed(2));
+  const previousBestDistanceKm = current.scenicBestRunKm;
+  const isNewBestDistance = roundedKm > previousBestDistanceKm && roundedKm >= 0.05;
+  const updated: BestRecords = {
+    ...current,
+    scenicBestRunKm: Math.max(previousBestDistanceKm, roundedKm),
+    scenicTotalKm: Number((current.scenicTotalKm + roundedKm).toFixed(2)),
+    scenicRuns: current.scenicRuns + 1,
+  };
+  try {
+    window.localStorage.setItem(RECORDS_KEY, JSON.stringify(updated));
+  } catch {
+    // Ignore storage errors
+  }
+  return { records: updated, previousBestDistanceKm, isNewBestDistance };
 }
 
 export function formatRaceTime(ms: number | null): string {
