@@ -157,13 +157,34 @@ export const ResultsModal: React.FC<ResultsModalProps> = ({
     typeof window !== 'undefined' ? buildChallengeUrl(result, window.location.origin) : null;
 
   const handleCopyChallenge = async () => {
-    if (!shareUrl || typeof navigator === 'undefined') return;
-    try {
-      await navigator.clipboard.writeText(shareUrl);
+    if (!shareUrl || typeof document === 'undefined') return;
+    let copied = false;
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = shareUrl;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        copied = false;
+      }
+    }
+    if (copied) {
       setCopiedChallenge(true);
       window.setTimeout(() => setCopiedChallenge(false), 2600);
-    } catch {
-      // Fallback ignored on restricted frames
     }
   };
 

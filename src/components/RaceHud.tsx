@@ -111,7 +111,7 @@ export const RaceHud: React.FC<RaceHudProps> = ({
       style={{ paddingTop: 'max(0.625rem, env(safe-area-inset-top))' }}
     >
       {/* Top HUD Bar */}
-      <div className="flex items-start justify-between gap-1.5 sm:gap-3">
+      <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-1.5 sm:gap-3">
         {/* Top-Left: Game-Specific Primary Counter */}
         {telemetry.gameTitle === 'highway-rush' ? (
           <div className="pointer-events-auto bg-[#0B0E14]/88 border border-white/12 rounded-xl px-2.5 py-2 sm:px-4 sm:py-3 min-w-[104px] sm:min-w-[155px]">
@@ -240,7 +240,13 @@ export const RaceHud: React.FC<RaceHudProps> = ({
         )}
 
         {/* Top-Center: Combo / Countdown Clock / Race Timer */}
-        <div className="flex flex-col items-center gap-1.5">
+        <div
+          className={`flex flex-col items-center gap-1.5 ${
+            telemetry.gameTitle === 'scenic-drive'
+              ? 'order-3 w-full sm:order-none sm:w-auto'
+              : ''
+          }`}
+        >
           {telemetry.gameTitle === 'highway-rush' ? (
             <div className="bg-[#0B0E14]/88 border border-white/12 rounded-xl px-2.5 py-1.5 sm:px-6 sm:py-2.5 min-w-[104px] sm:min-w-[150px] text-center">
               <div className="text-[10px] sm:text-[11px] font-medium text-slate-400">Combo</div>
@@ -278,7 +284,21 @@ export const RaceHud: React.FC<RaceHudProps> = ({
                   </button>
                 ))}
               </div>
-              <span aria-hidden="true" className="hidden sm:inline text-white/20">|</span>
+              <span aria-hidden="true" className="text-white/20">|</span>
+              {/* Compact cycle button on mobile, full 3-button selector on sm+ */}
+              <button
+                type="button"
+                onClick={() => {
+                  const order: ScenicTimeOfDay[] = ['day', 'golden', 'night'];
+                  const cur = telemetry.scenicTime ?? 'day';
+                  const next = order[(order.indexOf(cur) + 1) % order.length];
+                  onSelectScenicTime?.(next);
+                }}
+                aria-label="Cycle Sky Preset"
+                className="sm:hidden px-2 py-1 rounded-md bg-amber-500 text-slate-950 text-[10px] font-bold capitalize transition-colors cursor-pointer"
+              >
+                {telemetry.scenicTime ?? 'day'}
+              </button>
               <div className="hidden sm:flex items-center gap-1">
                 {(['day', 'golden', 'night'] as ScenicTimeOfDay[]).map((t) => (
                   <button
@@ -310,9 +330,9 @@ export const RaceHud: React.FC<RaceHudProps> = ({
               <button
                 type="button"
                 onClick={() => onFinishScenicDrive?.()}
-                className="px-2.5 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-[10px] sm:text-xs font-bold text-amber-200 transition-colors cursor-pointer"
+                className="px-2.5 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-[10px] sm:text-xs font-bold text-amber-200 transition-colors cursor-pointer whitespace-nowrap"
               >
-                Finish &amp; Bank
+                <span className="hidden sm:inline">Finish &amp; </span>Bank
               </button>
             </div>
           ) : telemetry.gameTitle === 'drift-king' ? (
@@ -492,24 +512,36 @@ export const RaceHud: React.FC<RaceHudProps> = ({
         )}
       </div>
 
-      {/* Bottom Telemetry Strip (Moves cleanly above mobile touch pads when active) */}
+      {/* Bottom Telemetry Strip (Compact on mobile touch screens to maximize road visibility) */}
       <div
         className={`flex items-end justify-between gap-2 sm:gap-4 ${
-          showTouchControls ? 'mb-[92px] min-[420px]:mb-[108px] sm:mb-[116px]' : ''
+          showTouchControls ? 'mb-[92px] min-[420px]:mb-[98px] sm:mb-[110px]' : ''
         }`}
       >
         {/* Bottom-Left: Circuit Mini-Map (Street Racer & Drift King) or Expressway Badge (Highway Rush) */}
         {telemetry.gameTitle === 'highway-rush' || telemetry.gameTitle === 'scenic-drive' ? (
-          <div className="bg-[#0B0E14]/85 border border-white/12 rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 text-xs space-y-1">
-            <div className="font-display font-bold text-white">
-              {telemetry.gameTitle === 'scenic-drive' ? 'Slow Roads Cruise' : '4-Lane Expressway'}
+          <div
+            className={`bg-[#0B0E14]/82 border border-white/12 rounded-xl space-y-0.5 ${
+              showTouchControls
+                ? 'px-2.5 py-1.5 text-[11px]'
+                : 'px-3 py-2 sm:px-3.5 sm:py-2.5 text-xs space-y-1'
+            }`}
+          >
+            <div className="font-display font-bold text-white leading-tight">
+              {telemetry.gameTitle === 'scenic-drive' ? 'Slow Roads' : 'Expressway'}
             </div>
-            <div className="text-slate-400 font-mono-tabular">
-              Time: {formatRaceTime(telemetry.raceTimeMs)}
+            <div className="text-slate-400 font-mono-tabular leading-tight">
+              {formatRaceTime(telemetry.raceTimeMs)}
             </div>
           </div>
         ) : (
-          <div className="bg-[#0B0E14]/85 border border-white/12 rounded-xl p-1.5 sm:p-2 w-[92px] h-[78px] min-[420px]:w-[112px] min-[420px]:h-[94px] sm:w-[138px] sm:h-[112px]">
+          <div
+            className={`bg-[#0B0E14]/82 border border-white/12 rounded-xl ${
+              showTouchControls
+                ? 'p-1 w-[74px] h-[62px] min-[420px]:w-[86px] min-[420px]:h-[72px] sm:w-[104px] sm:h-[86px]'
+                : 'p-1.5 sm:p-2 w-[92px] h-[78px] min-[420px]:w-[112px] min-[420px]:h-[94px] sm:w-[138px] sm:h-[112px]'
+            }`}
+          >
             <svg viewBox="0 0 120 100" className="w-full h-full" aria-label="Circuit Map">
               {mapGeometry.pathD && (
                 <>
@@ -572,64 +604,112 @@ export const RaceHud: React.FC<RaceHudProps> = ({
           </div>
         )}
 
-        {/* Digital Speedometer, Gear & Nitrous Boost Gauge */}
-        <div className="bg-[#0B0E14]/88 border border-white/12 rounded-xl px-4 py-2.5 sm:px-5 sm:py-3 min-w-[162px] sm:min-w-[192px] space-y-2">
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <div className="font-display font-bold text-4xl sm:text-5xl text-white tabular-nums leading-none">
-                {telemetry.speedKmh}
+        {/* Digital Speedometer, Gear & Nitrous Boost Gauge (Compact on touch screens) */}
+        {showTouchControls ? (
+          <div className="bg-[#0B0E14]/82 border border-white/12 rounded-xl px-2.5 py-1.5 min-w-[110px] sm:min-w-[134px] space-y-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="flex items-baseline gap-1">
+                <span className="font-display font-bold text-2xl sm:text-3xl text-white tabular-nums leading-none">
+                  {telemetry.speedKmh}
+                </span>
+                <span className="text-[10px] font-medium text-slate-400">km/h</span>
               </div>
-              <div className="text-[11px] font-medium text-slate-400 mt-1">km/h</div>
-            </div>
-            <div className="text-right">
-              <div className="text-[10px] text-slate-400 uppercase tracking-wider">Gear</div>
-              <div className="font-display font-bold text-2xl sm:text-3xl text-orange-400 leading-none">
+              <span className="font-display font-bold text-lg sm:text-xl text-orange-400 leading-none">
                 {telemetry.gear}
-              </div>
-            </div>
-          </div>
-
-          {/* Segmented RPM Bar */}
-          <div className="grid grid-cols-10 gap-1" aria-hidden="true">
-            {Array.from({ length: 10 }).map((_, idx) => {
-              const threshold = (idx + 1) / 10;
-              const active = telemetry.rpmRatio >= threshold - 0.05;
-              const colorClass =
-                idx >= 8 ? 'bg-red-500' : idx >= 6 ? 'bg-orange-400' : 'bg-slate-100';
-              return (
-                <div
-                  key={idx}
-                  className={`h-1.5 rounded-xs ${active ? colorClass : 'bg-white/12'}`}
-                />
-              );
-            })}
-          </div>
-
-          {/* Nitrous Tank Bar */}
-          <div className="space-y-1 pt-0.5">
-            <div className="flex items-center justify-between text-[10px] font-semibold">
-              <span
-                className={`inline-flex items-center gap-1 uppercase tracking-wider ${
-                  telemetry.nitroActive ? 'text-sky-300' : 'text-sky-400'
-                }`}
-              >
-                <Flame className="w-3 h-3" />
-                <span>{telemetry.nitroActive ? 'Nitro Active' : 'Nitro (Shift)'}</span>
               </span>
-              <span className="font-mono-tabular text-slate-300">
+            </div>
+
+            {/* Slim RPM Bar */}
+            <div className="grid grid-cols-10 gap-0.5" aria-hidden="true">
+              {Array.from({ length: 10 }).map((_, idx) => {
+                const threshold = (idx + 1) / 10;
+                const active = telemetry.rpmRatio >= threshold - 0.05;
+                const colorClass =
+                  idx >= 8 ? 'bg-red-500' : idx >= 6 ? 'bg-orange-400' : 'bg-slate-100';
+                return (
+                  <div
+                    key={idx}
+                    className={`h-1 rounded-xs ${active ? colorClass : 'bg-white/12'}`}
+                  />
+                );
+              })}
+            </div>
+
+            {/* Slim Nitrous Bar */}
+            <div className="flex items-center gap-1.5 pt-0.5">
+              <Flame className={`w-2.5 h-2.5 shrink-0 ${telemetry.nitroActive ? 'text-sky-300' : 'text-sky-400'}`} />
+              <div className="h-1 flex-1 rounded-xs bg-white/10 overflow-hidden">
+                <div
+                  className={`h-full transition-[width] duration-75 ${
+                    telemetry.nitroActive ? 'bg-sky-300' : 'bg-sky-500'
+                  }`}
+                  style={{ width: `${Math.round((telemetry.nitroRatio ?? 0) * 100)}%` }}
+                />
+              </div>
+              <span className="font-mono-tabular text-[9px] text-slate-300 leading-none">
                 {Math.round((telemetry.nitroRatio ?? 0) * 100)}%
               </span>
             </div>
-            <div className="h-1.5 w-full rounded-xs bg-white/10 overflow-hidden">
-              <div
-                className={`h-full transition-[width] duration-75 ${
-                  telemetry.nitroActive ? 'bg-sky-300' : 'bg-sky-500'
-                }`}
-                style={{ width: `${Math.round((telemetry.nitroRatio ?? 0) * 100)}%` }}
-              />
+          </div>
+        ) : (
+          <div className="bg-[#0B0E14]/88 border border-white/12 rounded-xl px-4 py-2.5 sm:px-5 sm:py-3 min-w-[162px] sm:min-w-[192px] space-y-2">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <div className="font-display font-bold text-4xl sm:text-5xl text-white tabular-nums leading-none">
+                  {telemetry.speedKmh}
+                </div>
+                <div className="text-[11px] font-medium text-slate-400 mt-1">km/h</div>
+              </div>
+              <div className="text-right">
+                <div className="text-[10px] text-slate-400 uppercase tracking-wider">Gear</div>
+                <div className="font-display font-bold text-2xl sm:text-3xl text-orange-400 leading-none">
+                  {telemetry.gear}
+                </div>
+              </div>
+            </div>
+
+            {/* Segmented RPM Bar */}
+            <div className="grid grid-cols-10 gap-1" aria-hidden="true">
+              {Array.from({ length: 10 }).map((_, idx) => {
+                const threshold = (idx + 1) / 10;
+                const active = telemetry.rpmRatio >= threshold - 0.05;
+                const colorClass =
+                  idx >= 8 ? 'bg-red-500' : idx >= 6 ? 'bg-orange-400' : 'bg-slate-100';
+                return (
+                  <div
+                    key={idx}
+                    className={`h-1.5 rounded-xs ${active ? colorClass : 'bg-white/12'}`}
+                  />
+                );
+              })}
+            </div>
+
+            {/* Nitrous Tank Bar */}
+            <div className="space-y-1 pt-0.5">
+              <div className="flex items-center justify-between text-[10px] font-semibold">
+                <span
+                  className={`inline-flex items-center gap-1 uppercase tracking-wider ${
+                    telemetry.nitroActive ? 'text-sky-300' : 'text-sky-400'
+                  }`}
+                >
+                  <Flame className="w-3 h-3" />
+                  <span>{telemetry.nitroActive ? 'Nitro Active' : 'Nitro (Shift)'}</span>
+                </span>
+                <span className="font-mono-tabular text-slate-300">
+                  {Math.round((telemetry.nitroRatio ?? 0) * 100)}%
+                </span>
+              </div>
+              <div className="h-1.5 w-full rounded-xs bg-white/10 overflow-hidden">
+                <div
+                  className={`h-full transition-[width] duration-75 ${
+                    telemetry.nitroActive ? 'bg-sky-300' : 'bg-sky-500'
+                  }`}
+                  style={{ width: `${Math.round((telemetry.nitroRatio ?? 0) * 100)}%` }}
+                />
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Multi-touch Mobile Controls */}
@@ -637,6 +717,9 @@ export const RaceHud: React.FC<RaceHudProps> = ({
         <MobileControls
           nitroRatio={telemetry.nitroRatio}
           nitroActive={telemetry.nitroActive}
+          speedKmh={telemetry.speedKmh}
+          gear={telemetry.gear}
+          canReverse={telemetry.gameTitle !== 'highway-rush'}
           onInputChange={onTouchInput}
         />
       )}
