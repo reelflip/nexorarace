@@ -581,123 +581,188 @@ export default function App() {
     engineRef.current?.setInput(patch);
   }, []);
 
-  // Keyboard Controls (WASD / Arrows / Space / Escape)
+  const pressedKeysRef = useRef<Set<string>>(new Set());
+  const keyboardContextRef = useRef({
+    phase,
+    activeModal,
+    replayStatus,
+    handleCycleCamera,
+    selectedGame,
+    scenicBiome,
+    scenicTime,
+  });
+  keyboardContextRef.current = {
+    phase,
+    activeModal,
+    replayStatus,
+    handleCycleCamera,
+    selectedGame,
+    scenicBiome,
+    scenicTime,
+  };
+
   useEffect(() => {
-    const keyMap = new Set<string>();
+    if (phase === 'menu' || phase === 'paused' || phase === 'finished') {
+      pressedKeysRef.current.clear();
+    }
+  }, [phase]);
+
+  // Keyboard Controls (WASD / Arrows / Space / Escape) — mounted once so held keys survive countdown -> racing
+  useEffect(() => {
+    const resolveControlToken = (e: KeyboardEvent): string | null => {
+      const code = e.code;
+      const key = e.key;
+      if (code === 'ArrowUp' || key === 'ArrowUp' || key === 'Up') return 'ArrowUp';
+      if (code === 'ArrowDown' || key === 'ArrowDown' || key === 'Down') return 'ArrowDown';
+      if (code === 'ArrowLeft' || key === 'ArrowLeft' || key === 'Left') return 'ArrowLeft';
+      if (code === 'ArrowRight' || key === 'ArrowRight' || key === 'Right') return 'ArrowRight';
+      if (code === 'KeyW' || key === 'w' || key === 'W') return 'KeyW';
+      if (code === 'KeyS' || key === 's' || key === 'S') return 'KeyS';
+      if (code === 'KeyA' || key === 'a' || key === 'A') return 'KeyA';
+      if (code === 'KeyD' || key === 'd' || key === 'D') return 'KeyD';
+      if (code === 'Space' || key === ' ' || key === 'Spacebar') return 'Space';
+      if (code === 'ShiftLeft' || code === 'ShiftRight' || key === 'Shift') return 'Shift';
+      if (code === 'KeyN' || key === 'n' || key === 'N') return 'KeyN';
+      return null;
+    };
 
     const syncKeys = () => {
       if (!engineRef.current) return;
+      const keys = pressedKeysRef.current;
       engineRef.current.setInput({
-        accelerate: keyMap.has('KeyW') || keyMap.has('ArrowUp'),
-        brake: keyMap.has('KeyS') || keyMap.has('ArrowDown'),
-        steerLeft: keyMap.has('KeyA') || keyMap.has('ArrowLeft'),
-        steerRight: keyMap.has('KeyD') || keyMap.has('ArrowRight'),
-        handbrake: keyMap.has('Space'),
-        nitro: keyMap.has('ShiftLeft') || keyMap.has('ShiftRight') || keyMap.has('KeyN'),
+        accelerate: keys.has('KeyW') || keys.has('ArrowUp'),
+        brake: keys.has('KeyS') || keys.has('ArrowDown'),
+        steerLeft: keys.has('KeyA') || keys.has('ArrowLeft'),
+        steerRight: keys.has('KeyD') || keys.has('ArrowRight'),
+        handbrake: keys.has('Space'),
+        nitro: keys.has('Shift') || keys.has('KeyN'),
       });
     };
 
+    const isEditableTarget = (target: EventTarget | null): boolean => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Escape') {
-        if (activeModal !== 'none') {
+      if (isEditableTarget(e.target)) return;
+      const ctx = keyboardContextRef.current;
+
+      if (e.code === 'Escape' || e.key === 'Escape') {
+        if (ctx.activeModal !== 'none') {
           setActiveModal('none');
           return;
         }
-        if (phase === 'racing' || phase === 'countdown') {
+        if (ctx.phase === 'racing' || ctx.phase === 'countdown') {
           engineRef.current?.pauseRace();
-        } else if (phase === 'paused') {
+        } else if (ctx.phase === 'paused') {
           engineRef.current?.resumeRace();
-        } else if (phase === 'replay') {
+        } else if (ctx.phase === 'replay') {
           engineRef.current?.exitReplay();
         }
         return;
       }
 
-      if (phase === 'replay' && e.code === 'Space') {
+      if (ctx.phase === 'replay' && (e.code === 'Space' || e.key === ' ')) {
         e.preventDefault();
-        if (replayStatus) {
-          engineRef.current?.setReplayPlaying(!replayStatus.playing);
+        if (ctx.replayStatus) {
+          engineRef.current?.setReplayPlaying(!ctx.replayStatus.playing);
         }
         return;
       }
 
-      if (phase === 'racing' || phase === 'countdown') {
-        if (e.code === 'KeyC' && activeModal === 'none' && !e.repeat) {
-          handleCycleCamera();
+      if ((ctx.phase === 'racing' || ctx.phase === 'countdown') && ctx.activeModal === 'none') {
+        if ((e.code === 'KeyC' || e.key === 'c' || e.key === 'C') && !e.repeat) {
+          ctx.handleCycleCamera();
           return;
         }
-        if (selectedGame === 'scenic-drive' && activeModal === 'none' && !e.repeat) {
-          if (e.code === 'KeyK') {
+        if (ctx.selectedGame === 'scenic-drive' && !e.repeat) {
+          if (e.code === 'KeyK' || e.key === 'k' || e.key === 'K') {
             audioRef.current?.playUiClick();
             engineRef.current?.toggleScenicCruise();
             return;
           }
-          if (e.code === 'KeyB') {
+          if (e.code === 'KeyB' || e.key === 'b' || e.key === 'B') {
             audioRef.current?.playUiClick();
             const order: ScenicBiome[] = ['alpine', 'canyon', 'coast'];
-            const nextB = order[(order.indexOf(scenicBiome) + 1) % order.length];
+            const nextB = order[(order.indexOf(ctx.scenicBiome) + 1) % order.length];
             setScenicBiome(nextB);
-            engineRef.current?.setScenicEnvironment(nextB, scenicTime);
+            engineRef.current?.setScenicEnvironment(nextB, ctx.scenicTime);
             return;
           }
-          if (e.code === 'KeyT') {
+          if (e.code === 'KeyT' || e.key === 't' || e.key === 'T') {
             audioRef.current?.playUiClick();
             const order: ScenicTimeOfDay[] = ['golden', 'day', 'night'];
-            const nextT = order[(order.indexOf(scenicTime) + 1) % order.length];
+            const nextT = order[(order.indexOf(ctx.scenicTime) + 1) % order.length];
             setScenicTime(nextT);
-            engineRef.current?.setScenicEnvironment(scenicBiome, nextT);
+            engineRef.current?.setScenicEnvironment(ctx.scenicBiome, nextT);
             return;
           }
         }
+
+        const token = resolveControlToken(e);
+        if (!token) return;
+
         if (
-          e.code === 'ArrowUp' ||
-          e.code === 'ArrowDown' ||
-          e.code === 'ArrowLeft' ||
-          e.code === 'ArrowRight' ||
-          e.code === 'Space'
+          token === 'ArrowUp' ||
+          token === 'ArrowDown' ||
+          token === 'ArrowLeft' ||
+          token === 'ArrowRight' ||
+          token === 'Space'
         ) {
           e.preventDefault();
+          // Ensure a focused HUD button never steals Space/Arrow keystrokes
+          const activeEl = document.activeElement;
+          if (activeEl instanceof HTMLElement && (activeEl.tagName === 'BUTTON' || activeEl.tagName === 'A')) {
+            activeEl.blur();
+          }
         }
+
         audioRef.current?.unlock();
-        keyMap.add(e.code);
+        pressedKeysRef.current.add(token);
         syncKeys();
       }
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
-      keyMap.delete(e.code);
-      syncKeys();
+      const token = resolveControlToken(e);
+      if (!token) return;
+      if (pressedKeysRef.current.delete(token)) {
+        syncKeys();
+      }
     };
 
     const onBlur = () => {
-      keyMap.clear();
+      pressedKeysRef.current.clear();
       engineRef.current?.clearInputs();
     };
 
     const onVisibility = () => {
-      if (document.hidden && (phase === 'racing' || phase === 'countdown')) {
-        keyMap.clear();
+      const ctx = keyboardContextRef.current;
+      if (document.hidden && (ctx.phase === 'racing' || ctx.phase === 'countdown')) {
+        pressedKeysRef.current.clear();
         engineRef.current?.pauseRace();
       }
     };
 
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('keydown', onKeyDown, { capture: true });
+    window.addEventListener('keyup', onKeyUp, { capture: true });
     window.addEventListener('blur', onBlur);
     document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('keydown', onKeyDown, { capture: true });
+      window.removeEventListener('keyup', onKeyUp, { capture: true });
       window.removeEventListener('blur', onBlur);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [phase, activeModal, replayStatus, handleCycleCamera, selectedGame, scenicBiome, scenicTime]);
+  }, []);
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#090B10]">
       {/* Dedicated WebGL 3D Canvas Container */}
-      <div ref={mountRef} className="fixed inset-0 w-full h-full" />
+      <div ref={mountRef} className="fixed inset-0 w-full h-full overflow-hidden" />
 
       {/* Main Landing Screen */}
       {phase === 'menu' && (
@@ -829,20 +894,27 @@ export default function App() {
           onCycleCamera={handleCycleCamera}
           onTouchInput={handleTouchInput}
           onSelectScenicBiome={(b) => {
+            (document.activeElement as HTMLElement | null)?.blur?.();
+            window.focus();
             audioRef.current?.playUiClick();
             setScenicBiome(b);
             engineRef.current?.setScenicEnvironment(b, scenicTime);
           }}
           onSelectScenicTime={(t) => {
+            (document.activeElement as HTMLElement | null)?.blur?.();
+            window.focus();
             audioRef.current?.playUiClick();
             setScenicTime(t);
             engineRef.current?.setScenicEnvironment(scenicBiome, t);
           }}
           onToggleScenicCruise={() => {
+            (document.activeElement as HTMLElement | null)?.blur?.();
+            window.focus();
             audioRef.current?.playUiClick();
             engineRef.current?.toggleScenicCruise();
           }}
           onFinishScenicDrive={() => {
+            (document.activeElement as HTMLElement | null)?.blur?.();
             audioRef.current?.playUiClick();
             engineRef.current?.finishScenicDrive();
           }}

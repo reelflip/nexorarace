@@ -181,10 +181,11 @@ export function createMotionBlurPipeline(
       );
     },
     setSize: (w, h, pr) => {
+      const safeW = Math.max(1, Math.round(w));
+      const safeH = Math.max(1, Math.round(h));
       composer.setPixelRatio(pr);
-      composer.setSize(w, h);
-      bloomPass.setSize(Math.max(1, w), Math.max(1, h));
-      motionBlurPass.material.uniforms.uAspect.value = w / Math.max(1, h);
+      composer.setSize(safeW, safeH);
+      motionBlurPass.material.uniforms.uAspect.value = safeW / safeH;
     },
     render: () => {
       composer.render();

@@ -236,7 +236,7 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
       : activeGameMeta.cta;
 
   return (
-    <div className="fixed inset-0 z-20 flex flex-col justify-between overflow-y-auto">
+    <div className="fixed inset-0 z-20 flex flex-col justify-between overflow-y-auto overflow-x-hidden">
       {/* Fallback Poster Backdrop if WebGL fails */}
       {webglError && (
         <img

@@ -291,6 +291,11 @@ export class NexoraRaceEngine {
   private desiredCamPos = new THREE.Vector3();
   private desiredCamTarget = new THREE.Vector3();
   private attractAngle = 0;
+  private resizeObserver: ResizeObserver | null = null;
+  private orientationTimers: number[] = [];
+  private lastViewportW = 0;
+  private lastViewportH = 0;
+  private lastViewportDpr = 0;
 
   // Replay recording & playback state
   private replayRecorder = new ReplayRecorder();
@@ -333,6 +338,8 @@ export class NexoraRaceEngine {
     }
 
     const canvas = this.renderer.domElement;
+    canvas.style.position = 'absolute';
+    canvas.style.inset = '0';
     canvas.style.display = 'block';
     canvas.style.width = '100%';
     canvas.style.height = '100%';
@@ -354,8 +361,7 @@ export class NexoraRaceEngine {
     this.envRenderTarget = createNightCityEnvironment(this.renderer);
     this.scene.environment = this.envRenderTarget.texture;
 
-    const width = Math.max(1, this.container.clientWidth);
-    const height = Math.max(1, this.container.clientHeight);
+    const { width, height } = this.getContainerSize();
     this.camera = new THREE.PerspectiveCamera(60, width / height, 0.3, 1650);
 
     // Night-City Lighting Rig: Cool Moonlit Sky Key + Warm Sodium Urban Bounce + Dynamic Road Lights
@@ -499,6 +505,15 @@ export class NexoraRaceEngine {
     }
 
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('orientationchange', this.handleOrientationChange);
+    window.visualViewport?.addEventListener('resize', this.handleResize);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => {
+        this.handleResize();
+      });
+      this.resizeObserver.observe(this.container);
+    }
+    this.syncViewportSize(true);
     this.lastTimestamp = performance.now();
     this.scheduleNextTick();
   }
@@ -514,20 +529,37 @@ export class NexoraRaceEngine {
     this.scheduleNextTick();
   };
 
+  private getDesiredPixelRatio(): number {
+    return this.isSoftwareGl || this.settings.quality === 'low'
+      ? 1
+      : this.settings.quality === 'medium'
+        ? Math.min(window.devicePixelRatio || 1, 1.4)
+        : Math.min(window.devicePixelRatio || 1, 2);
+  }
+
+  private getContainerSize(): { width: number; height: number } {
+    const rect = this.container.getBoundingClientRect();
+    const rawW =
+      rect.width > 1
+        ? rect.width
+        : this.container.clientWidth > 1
+          ? this.container.clientWidth
+          : window.visualViewport?.width ?? window.innerWidth;
+    const rawH =
+      rect.height > 1
+        ? rect.height
+        : this.container.clientHeight > 1
+          ? this.container.clientHeight
+          : window.visualViewport?.height ?? window.innerHeight;
+    return {
+      width: Math.max(1, Math.round(rawW)),
+      height: Math.max(1, Math.round(rawH)),
+    };
+  }
+
   private applyQualitySettings(): void {
     if (!this.renderer) return;
-    const width = Math.max(1, this.container.clientWidth);
-    const height = Math.max(1, this.container.clientHeight);
-    const maxRatio =
-      this.isSoftwareGl || this.settings.quality === 'low'
-        ? 1
-        : this.settings.quality === 'medium'
-          ? Math.min(window.devicePixelRatio, 1.4)
-          : Math.min(window.devicePixelRatio, 2);
-
-    this.renderer.setPixelRatio(maxRatio);
-    this.renderer.setSize(width, height);
-    this.motionBlur?.setSize(width, height, maxRatio);
+    this.syncViewportSize(true);
     this.renderer.shadowMap.enabled = !this.isSoftwareGl && this.settings.quality !== 'low';
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -1398,14 +1430,67 @@ export class NexoraRaceEngine {
     this.callbacks.onPhaseChange(this.phase);
   }
 
+  private syncViewportSize(force = false): void {
+    if (!this.renderer) return;
+    const { width, height } = this.getContainerSize();
+    const dpr = this.getDesiredPixelRatio();
+    if (
+      !force &&
+      width === this.lastViewportW &&
+      height === this.lastViewportH &&
+      dpr === this.lastViewportDpr
+    ) {
+      return;
+    }
+
+    this.lastViewportW = width;
+    this.lastViewportH = height;
+    this.lastViewportDpr = dpr;
+
+    if (this.camera) {
+      this.camera.aspect = width / height;
+      this.camera.updateProjectionMatrix();
+    }
+
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.setSize(width, height, false);
+    this.renderer.setScissorTest(false);
+    this.renderer.setViewport(0, 0, width, height);
+
+    const canvas = this.renderer.domElement;
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+
+    this.motionBlur?.setSize(width, height, dpr);
+  }
+
   private handleResize = (): void => {
-    if (!this.renderer || !this.camera) return;
-    const width = Math.max(1, this.container.clientWidth);
-    const height = Math.max(1, this.container.clientHeight);
-    this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
-    this.renderer.setSize(width, height);
-    this.motionBlur?.setSize(width, height, this.renderer.getPixelRatio());
+    this.syncViewportSize(false);
+  };
+
+  private handleOrientationChange = (): void => {
+    for (const tid of this.orientationTimers) {
+      window.clearTimeout(tid);
+    }
+    this.orientationTimers = [];
+    if (window.scrollX !== 0 || window.scrollY !== 0) {
+      window.scrollTo(0, 0);
+    }
+    this.syncViewportSize(true);
+    requestAnimationFrame(() => {
+      if (!this.disposed) this.syncViewportSize(true);
+    });
+    for (const delay of [90, 260]) {
+      const tid = window.setTimeout(() => {
+        if (!this.disposed) {
+          if (window.scrollX !== 0 || window.scrollY !== 0) {
+            window.scrollTo(0, 0);
+          }
+          this.syncViewportSize(true);
+        }
+      }, delay);
+      this.orientationTimers.push(tid);
+    }
   };
 
   private scheduleNextTick(): void {
@@ -1448,6 +1533,7 @@ export class NexoraRaceEngine {
     this.lastTimestamp = now;
     const dt = Math.min(0.05, Math.max(0.001, rawDt));
 
+    this.syncViewportSize(false);
     this.update(dt);
     this.updateDynamicRoadLighting(dt);
     this.updateMotionBlur(dt);
@@ -3551,7 +3637,15 @@ export class NexoraRaceEngine {
     this.disposed = true;
     cancelAnimationFrame(this.frameId);
     window.clearTimeout(this.frameId);
+    for (const tid of this.orientationTimers) {
+      window.clearTimeout(tid);
+    }
+    this.orientationTimers = [];
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('orientationchange', this.handleOrientationChange);
+    window.visualViewport?.removeEventListener('resize', this.handleResize);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
 
     if (this.renderer) {
       const canvas = this.renderer.domElement;
