@@ -1,21 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import heroFallbackImg from './assets/images/nexora_circuit_hero_1794683666595.jpg';
-import { GarageModal } from './components/GarageModal';
-import { ContactModal } from './components/ContactModal';
-import {
-  AboutModal,
-  CircuitsModal,
-  HowToPlayModal,
-  PrivacyPolicyModal,
-  TermsModal,
-} from './components/InfoModals';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LandingOverlay } from './components/LandingOverlay';
-import { PauseModal } from './components/PauseModal';
-import { RaceHud } from './components/RaceHud';
-import { ReplayOverlay } from './components/ReplayOverlay';
-import { ResultsModal } from './components/ResultsModal';
-import { SettingsModal } from './components/SettingsModal';
-import { RaceAudioEngine } from './game/audio';
+import type { RaceAudioEngine } from './game/audio';
 import {
   ActiveChallenge,
   evaluateChallengeOutcome,
@@ -23,9 +8,46 @@ import {
   parseChallengeFromSearch,
 } from './game/challengeLinks';
 import { getDailyChallengeSnapshot, getTodayDateKey } from './game/dailyChallenge';
-import { NexoraRaceEngine } from './game/engine';
+import type { NexoraRaceEngine } from './game/engine';
 import { awardChallengeVictoryBonus, loadPlayerProfile } from './game/progression';
 import { loadRecords, loadSettings, saveSettings } from './game/storage';
+
+const GarageModal = lazy(() =>
+  import('./components/GarageModal').then((m) => ({ default: m.GarageModal })),
+);
+const ContactModal = lazy(() =>
+  import('./components/ContactModal').then((m) => ({ default: m.ContactModal })),
+);
+const PauseModal = lazy(() =>
+  import('./components/PauseModal').then((m) => ({ default: m.PauseModal })),
+);
+const RaceHud = lazy(() =>
+  import('./components/RaceHud').then((m) => ({ default: m.RaceHud })),
+);
+const ReplayOverlay = lazy(() =>
+  import('./components/ReplayOverlay').then((m) => ({ default: m.ReplayOverlay })),
+);
+const ResultsModal = lazy(() =>
+  import('./components/ResultsModal').then((m) => ({ default: m.ResultsModal })),
+);
+const SettingsModal = lazy(() =>
+  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal })),
+);
+const CircuitsModal = lazy(() =>
+  import('./components/InfoModals').then((m) => ({ default: m.CircuitsModal })),
+);
+const HowToPlayModal = lazy(() =>
+  import('./components/InfoModals').then((m) => ({ default: m.HowToPlayModal })),
+);
+const AboutModal = lazy(() =>
+  import('./components/InfoModals').then((m) => ({ default: m.AboutModal })),
+);
+const PrivacyPolicyModal = lazy(() =>
+  import('./components/InfoModals').then((m) => ({ default: m.PrivacyPolicyModal })),
+);
+const TermsModal = lazy(() =>
+  import('./components/InfoModals').then((m) => ({ default: m.TermsModal })),
+);
 import {
   BestRecords,
   CameraPreset,
@@ -266,69 +288,88 @@ export default function App() {
     return isTouchDevice;
   }, [settings.touchControls, isTouchDevice]);
 
-  // Initialize Three.js Race Engine once inside isolated mountRef
+  // Dynamically import & initialize Three.js Race Engine after initial paint so LCP/TTI stay fast
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
-    const audio = new RaceAudioEngine();
-    audio.setSettings(settings.soundEnabled, settings.volume);
-    audioRef.current = audio;
+    let cancelled = false;
 
-    const engine = new NexoraRaceEngine(container, settings, audio, {
-      onPhaseChange: (nextPhase) => {
-        setPhase(nextPhase);
-      },
-      onTelemetry: (nextTelemetry) => {
-        setTelemetry(nextTelemetry);
-      },
-      onRaceFinished: (result) => {
-        const outcome = evaluateChallengeOutcome(activeChallengeRef.current, result);
-        if (outcome) {
-          if (outcome.won) {
-            const awarded = awardChallengeVictoryBonus();
-            setProfile(awarded.profile);
-            setChallengeOutcome({
-              won: true,
-              deltaText: outcome.deltaText,
-              bonusCredits: awarded.bonusCredits,
-            });
-          } else {
-            setChallengeOutcome({
-              won: false,
-              deltaText: outcome.deltaText,
-              bonusCredits: 0,
-            });
-            setProfile(loadPlayerProfile());
-          }
-        } else {
-          setChallengeOutcome(null);
-          setProfile(loadPlayerProfile());
+    const bootEngine = async () => {
+      try {
+        const [{ NexoraRaceEngine: EngineCtor }, { RaceAudioEngine: AudioCtor }] = await Promise.all([
+          import('./game/engine'),
+          import('./game/audio'),
+        ]);
+        if (cancelled) return;
+
+        const audio = new AudioCtor();
+        audio.setSettings(settings.soundEnabled, settings.volume);
+        audioRef.current = audio;
+
+        const engine = new EngineCtor(container, settings, audio, {
+          onPhaseChange: (nextPhase) => {
+            setPhase(nextPhase);
+          },
+          onTelemetry: (nextTelemetry) => {
+            setTelemetry(nextTelemetry);
+          },
+          onRaceFinished: (result) => {
+            const outcome = evaluateChallengeOutcome(activeChallengeRef.current, result);
+            if (outcome) {
+              if (outcome.won) {
+                const awarded = awardChallengeVictoryBonus();
+                setProfile(awarded.profile);
+                setChallengeOutcome({
+                  won: true,
+                  deltaText: outcome.deltaText,
+                  bonusCredits: awarded.bonusCredits,
+                });
+              } else {
+                setChallengeOutcome({
+                  won: false,
+                  deltaText: outcome.deltaText,
+                  bonusCredits: 0,
+                });
+                setProfile(loadPlayerProfile());
+              }
+            } else {
+              setChallengeOutcome(null);
+              setProfile(loadPlayerProfile());
+            }
+            setRaceResult(result);
+            setRecords(loadRecords());
+            setDailyChallenge(getDailyChallengeSnapshot());
+          },
+          onReplayStatus: (status) => {
+            setReplayStatus(status);
+          },
+          onWebglError: (msg) => {
+            setWebglError(msg);
+          },
+        });
+
+        engineRef.current = engine;
+        if (selectedGame !== 'street-racer') {
+          const initialLayout = selectedGame === 'drift-king' ? 'drift-touge' : selectedTrackLayout;
+          engine.setGameTitle(selectedGame, initialLayout);
+        } else if (selectedTrackLayout !== 'metro-loop') {
+          engine.setTrackLayout(selectedTrackLayout);
         }
-        setRaceResult(result);
-        setRecords(loadRecords());
-        setDailyChallenge(getDailyChallengeSnapshot());
-      },
-      onReplayStatus: (status) => {
-        setReplayStatus(status);
-      },
-      onWebglError: (msg) => {
-        setWebglError(msg);
-      },
-    });
+        setMinimapPath(engine.getMinimapInfo());
+      } catch {
+        if (!cancelled) {
+          setWebglError('Failed to load the 3D engine.');
+        }
+      }
+    };
 
-    engineRef.current = engine;
-    if (selectedGame !== 'street-racer') {
-      const initialLayout = selectedGame === 'drift-king' ? 'drift-touge' : selectedTrackLayout;
-      engine.setGameTitle(selectedGame, initialLayout);
-    } else if (selectedTrackLayout !== 'metro-loop') {
-      engine.setTrackLayout(selectedTrackLayout);
-    }
-    setMinimapPath(engine.getMinimapInfo());
+    void bootEngine();
 
     return () => {
-      engine.dispose();
-      audio.dispose();
+      cancelled = true;
+      engineRef.current?.dispose();
+      audioRef.current?.dispose();
       engineRef.current = null;
       audioRef.current = null;
     };
@@ -778,7 +819,7 @@ export default function App() {
           profile={profile}
           dailyChallenge={dailyChallenge}
           webglError={webglError}
-          fallbackImageSrc={heroFallbackImg}
+          fallbackImageSrc="/og-cover.jpg"
           onClearChallenge={() => {
             audioRef.current?.playUiClick();
             setActiveChallenge(null);
@@ -870,8 +911,9 @@ export default function App() {
         />
       )}
 
-      {/* Active Gameplay HUD */}
-      {phase !== 'menu' && phase !== 'replay' && (
+      {/* Active Gameplay HUD & Lazy Modals */}
+      <Suspense fallback={null}>
+        {phase !== 'menu' && phase !== 'replay' && (
         <RaceHud
           phase={phase}
           mode={selectedMode}
@@ -1064,6 +1106,7 @@ export default function App() {
           }}
         />
       )}
+      </Suspense>
     </div>
   );
 }

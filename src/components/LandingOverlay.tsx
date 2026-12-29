@@ -237,11 +237,13 @@ export const LandingOverlay: React.FC<LandingOverlayProps> = ({
 
   return (
     <div className="fixed inset-0 z-20 flex flex-col justify-between overflow-y-auto overflow-x-hidden">
-      {/* Fallback Poster Backdrop if WebGL fails */}
+      {/* Fallback Poster Backdrop only if WebGL fails */}
       {webglError && (
         <img
           src={fallbackImageSrc}
           alt="Nexora Games 3D racing"
+          width={1376}
+          height={768}
           referrerPolicy="no-referrer"
           className="fixed inset-0 w-full h-full object-cover -z-10"
         />

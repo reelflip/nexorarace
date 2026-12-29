@@ -1,5 +1,7 @@
 import express, { type Request, type Response } from 'express';
+import fs from 'fs';
 import path from 'path';
+import zlib from 'zlib';
 
 const PORT = Number(process.env.PORT) || 3000;
 const CONTACT_TARGET_EMAIL = 'vikas.00@gmail.com';
@@ -111,8 +113,80 @@ async function startServer() {
 
   if (process.env.NODE_ENV === 'production') {
     const distDir = path.resolve(import.meta.dirname, 'dist');
-    app.use(express.static(distDir));
+    const MIME_TYPES: Record<string, string> = {
+      '.html': 'text/html; charset=utf-8',
+      '.js': 'application/javascript; charset=utf-8',
+      '.mjs': 'application/javascript; charset=utf-8',
+      '.css': 'text/css; charset=utf-8',
+      '.svg': 'image/svg+xml',
+      '.json': 'application/json; charset=utf-8',
+      '.xml': 'application/xml; charset=utf-8',
+      '.txt': 'text/plain; charset=utf-8',
+      '.webmanifest': 'application/manifest+json; charset=utf-8',
+    };
+    const gzipCache = new Map<string, { mtimeMs: number; buf: Buffer }>();
+
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+      const acceptEnc = req.headers['accept-encoding'];
+      if (typeof acceptEnc !== 'string' || !acceptEnc.includes('gzip')) return next();
+
+      const reqPath = decodeURIComponent(req.path);
+      const ext = path.extname(reqPath).toLowerCase();
+      const mime = MIME_TYPES[ext];
+      if (!mime) return next();
+
+      const candidate = path.resolve(distDir, `.${reqPath}`);
+      if (!candidate.startsWith(distDir + path.sep)) return next();
+
+      fs.stat(candidate, (err, stat) => {
+        if (err || !stat.isFile() || stat.size < 1024) return next();
+        const cached = gzipCache.get(candidate);
+        const sendGzip = (buf: Buffer) => {
+          res.setHeader('Content-Type', mime);
+          res.setHeader('Content-Encoding', 'gzip');
+          res.setHeader('Vary', 'Accept-Encoding');
+          if (reqPath.startsWith('/assets/')) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else if (ext === '.html') {
+            res.setHeader('Cache-Control', 'no-cache');
+          } else {
+            res.setHeader('Cache-Control', 'public, max-age=86400');
+          }
+          res.setHeader('Content-Length', String(buf.length));
+          res.end(req.method === 'HEAD' ? undefined : buf);
+        };
+        if (cached && cached.mtimeMs === stat.mtimeMs) {
+          sendGzip(cached.buf);
+          return;
+        }
+        fs.readFile(candidate, (readErr, raw) => {
+          if (readErr) return next();
+          zlib.gzip(raw, { level: 6 }, (gzErr, gzBuf) => {
+            if (gzErr) return next();
+            if (gzipCache.size < 64) {
+              gzipCache.set(candidate, { mtimeMs: stat.mtimeMs, buf: gzBuf });
+            }
+            sendGzip(gzBuf);
+          });
+        });
+      });
+    });
+
+    app.use(
+      express.static(distDir, {
+        maxAge: '1d',
+        setHeaders: (res, filePath) => {
+          if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        },
+      }),
+    );
     app.use((_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(distDir, 'index.html'));
     });
   } else {

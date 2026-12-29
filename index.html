@@ -1,12 +1,29 @@
 <!doctype html>
 <html lang="en" class="dark">
   <head>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-W5HLX5J6"></script>
+    <!-- Google tag (gtag.js) - deferred until idle/load so it never blocks LCP or TTI -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
+      (function () {
+        var loaded = false;
+        function loadGtm() {
+          if (loaded) return;
+          loaded = true;
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-W5HLX5J6';
+          document.head.appendChild(s);
+        }
+        window.addEventListener('load', function () {
+          if ('requestIdleCallback' in window) {
+            requestIdleCallback(loadGtm, { timeout: 2500 });
+          } else {
+            setTimeout(loadGtm, 1200);
+          }
+        }, { once: true });
+      })();
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -117,6 +134,14 @@
       }
     </script>
 
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      imagesrcset="/og-cover-672.webp 672w, /og-cover-1376.webp 1376w"
+      imagesizes="(max-width: 720px) 100vw, 672px"
+      fetchpriority="high"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -153,13 +178,22 @@
               weave dense expressway traffic in Highway Rush, drift mountain hairpins in Drift
               King, or unwind along endless Alpine hills, canyons, and coastal cliffs in Slow Roads.
             </p>
-            <img
-              src="/og-cover.jpg"
-              alt="Nexora Rush free 3D browser street racing game on a rainy neon city circuit"
-              width="1376"
-              height="768"
-              class="w-full max-w-2xl rounded-xl border border-white/10"
-            />
+            <picture>
+              <source
+                type="image/webp"
+                srcset="/og-cover-672.webp 672w, /og-cover-1376.webp 1376w"
+                sizes="(max-width: 720px) 100vw, 672px"
+              />
+              <img
+                src="/og-cover.jpg"
+                alt="Nexora Rush free 3D browser street racing game on a rainy neon city circuit"
+                width="1376"
+                height="768"
+                fetchpriority="high"
+                decoding="async"
+                class="w-full max-w-2xl rounded-xl border border-white/10"
+              />
+            </picture>
           </section>
 
           <section id="game-guide" class="space-y-6">

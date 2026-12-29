@@ -1,5 +1,10 @@
-import * as THREE from 'three';
 import { TrackLayoutId } from './types';
+
+export interface Vec3Point {
+  x: number;
+  y: number;
+  z: number;
+}
 
 export interface TrackLayoutConfig {
   id: TrackLayoutId;
@@ -10,7 +15,7 @@ export interface TrackLayoutConfig {
   skylineSeed: number;
   nominalLapSpeedMs: number;
   aceLapSpeedMs: number;
-  controlPoints: THREE.Vector3[];
+  controlPoints: Vec3Point[];
   lengthMeters: number;
   lengthKmLabel: string;
 }
@@ -129,10 +134,66 @@ const RAW_LAYOUTS: RawLayoutSpec[] = [
   },
 ];
 
+function sampleClosedCentripetalSpline(points: Vec3Point[], sampleCount: number): Vec3Point[] {
+  const n = points.length;
+  const distPow = (a: Vec3Point, b: Vec3Point) => {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dz = b.z - a.z;
+    return Math.max(1e-4, Math.pow(dx * dx + dy * dy + dz * dz, 0.25));
+  };
+
+  const out: Vec3Point[] = [];
+  for (let i = 0; i < sampleCount; i++) {
+    const u = (i / sampleCount) * n;
+    const seg = Math.floor(u) % n;
+    const localT = u - Math.floor(u);
+
+    const p0 = points[(seg - 1 + n) % n];
+    const p1 = points[seg];
+    const p2 = points[(seg + 1) % n];
+    const p3 = points[(seg + 2) % n];
+
+    const t0 = 0;
+    const t1 = t0 + distPow(p0, p1);
+    const t2 = t1 + distPow(p1, p2);
+    const t3 = t2 + distPow(p2, p3);
+    const t = t1 + (t2 - t1) * localT;
+
+    const lerp = (a: Vec3Point, b: Vec3Point, ta: number, tb: number): Vec3Point => {
+      const denom = tb - ta || 1;
+      const w1 = (tb - t) / denom;
+      const w2 = (t - ta) / denom;
+      return { x: a.x * w1 + b.x * w2, y: a.y * w1 + b.y * w2, z: a.z * w1 + b.z * w2 };
+    };
+
+    const a1 = lerp(p0, p1, t0, t1);
+    const a2 = lerp(p1, p2, t1, t2);
+    const a3 = lerp(p2, p3, t2, t3);
+    const b1 = lerp(a1, a2, t0, t2);
+    const b2 = lerp(a2, a3, t1, t3);
+    out.push(lerp(b1, b2, t1, t2));
+  }
+  return out;
+}
+
+function computeClosedSplineLength(samples: Vec3Point[]): number {
+  let len = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const a = samples[i];
+    const b = samples[(i + 1) % samples.length];
+    len += Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+  }
+  return len;
+}
+
+const SPLINE_SAMPLES_CACHE = new Map<TrackLayoutId, Vec3Point[]>();
+
 export const TRACK_LAYOUTS: TrackLayoutConfig[] = RAW_LAYOUTS.map((spec) => {
-  const controlPoints = spec.controlPoints.map(([x, y, z]) => new THREE.Vector3(x, y, z));
-  const curve = new THREE.CatmullRomCurve3(controlPoints, true, 'centripetal', 0.5);
-  const lengthMeters = curve.getLength();
+  const controlPoints: Vec3Point[] = spec.controlPoints.map(([x, y, z]) => ({ x, y, z }));
+  const samples = sampleClosedCentripetalSpline(controlPoints, 120);
+  SPLINE_SAMPLES_CACHE.set(spec.id, samples);
+  const lengthMeters = computeClosedSplineLength(samples);
   return {
     id: spec.id,
     name: spec.name,
@@ -157,15 +218,14 @@ export function getMinimapPreviewForLayout(layoutId: TrackLayoutId): {
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
 } {
   const cfg = getTrackLayoutConfig(layoutId);
-  const curve = new THREE.CatmullRomCurve3(cfg.controlPoints, true, 'centripetal', 0.5);
+  const samples = SPLINE_SAMPLES_CACHE.get(cfg.id) ?? sampleClosedCentripetalSpline(cfg.controlPoints, 120);
   let minX = Infinity;
   let maxX = -Infinity;
   let minZ = Infinity;
   let maxZ = -Infinity;
   const points: Array<{ x: number; z: number }> = [];
-  const count = 120;
-  for (let i = 0; i < count; i++) {
-    const p = curve.getPointAt(i / count);
+  for (let i = 0; i < samples.length; i++) {
+    const p = samples[i];
     points.push({ x: p.x, z: p.z });
     if (p.x < minX) minX = p.x;
     if (p.x > maxX) maxX = p.x;

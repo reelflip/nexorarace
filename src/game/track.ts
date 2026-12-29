@@ -64,7 +64,12 @@ export function createCityCircuit(
   wetRoadUniforms: WetRoadUniforms = createWetRoadUniforms(),
 ): CityCircuit {
   const layoutConfig = getTrackLayoutConfig(layoutId);
-  const curve = new THREE.CatmullRomCurve3(layoutConfig.controlPoints, true, 'centripetal', 0.5);
+  const curve = new THREE.CatmullRomCurve3(
+    layoutConfig.controlPoints.map((p) => new THREE.Vector3(p.x, p.y, p.z)),
+    true,
+    'centripetal',
+    0.5,
+  );
   const totalLength = curve.getLength();
 
   const samples: TrackSample[] = [];
